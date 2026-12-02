@@ -1,0 +1,1685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ZONE V12: GPS Hide and Seek</title>
+<style>
+:root{--bg:#06121b;--card:#0c202b;--ink:#eaf7fb;--mute:#8ba6b1;--line:#1b3b49;--red:#36a9ff;--grn:#20d6a0;--org:#f0bd55;--onG:#04131b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="light"]{--bg:#eef7fa;--card:#ffffff;--ink:#10232c;--mute:#58717c;--line:#c7dce3;--red:#087fc4;--grn:#078c68;--org:#a66b00;--onG:#fff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center}
+#app{min-width:0;overflow-x:hidden;width:100%;max-width:460px;min-height:100vh;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.hide{display:none!important}
+input.t{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+button.on{border-color:var(--red);background:color-mix(in srgb,var(--red) 18%,transparent)}
+.row{display:flex;gap:8px;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.mute{color:var(--mute);font-size:11px;letter-spacing:.08em}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--grn);outline-offset:2px}
+.ic{padding:8px 11px}
+.red{color:var(--red);border-color:var(--red)}.grn{color:var(--grn);border-color:var(--grn)}
+.big{font-size:22px;font-weight:900}
+.cols{display:flex;gap:10px;flex:1;min-height:150px}
+.col{flex:1;display:flex;flex-direction:column;gap:6px}
+.pc{display:flex;justify-content:space-between;gap:6px;padding:9px;border-radius:12px;border:1px solid;font-weight:600}
+.pc.s{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}
+.pc.h{border-color:var(--grn);background:color-mix(in srgb,var(--grn) 14%,transparent)}
+.empty{margin:auto;color:var(--mute);font-size:11px}
+.start{width:100%;padding:16px;background:var(--grn);color:var(--onG);border:0}
+.start:disabled{background:var(--card);color:var(--mute)}
+#hud{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800}
+#st{padding:6px 10px;border:1px solid;border-radius:10px}
+#mapw{position:relative;flex:1;min-height:340px;border-radius:12px;overflow:hidden;background:var(--card)}
+#cv{width:100%;height:100%;display:block;position:absolute;inset:0}
+#oz{position:absolute;top:10px;left:10px;right:10px;background:var(--red);color:#fff;border-radius:10px;padding:10px;text-align:center;font-weight:900;font-size:13px}
+#feed{position:absolute;bottom:8px;left:8px;right:8px;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+#feed div{background:rgba(0,0,0,.75);color:#ddd;font-size:11px;padding:5px 9px;border-radius:8px;width:fit-content}
+#end{position:absolute;inset:0;background:rgba(0,0,0,.8);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-weight:900;font-size:22px}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:400px;width:92%}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0;font-size:14px}
+select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+#toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:20}
+
+.settings-dialog{max-width:460px;max-height:88dvh;overflow:auto;padding:18px;background:#071722;border-color:#20516a;color:#eaf7fb}
+.settings-head{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-18px;background:#071722;padding:8px 0;z-index:2}.settings-head h2{color:#36a9ff;letter-spacing:.16em;font-size:20px;margin:8px 0}
+.pro-note{display:flex;justify-content:space-between;align-items:center;padding:16px;border:1px solid #167a68;border-radius:12px;background:#092b2b;margin:12px 0 18px;color:#20d6a0;letter-spacing:.1em}.pro-note small{display:block;color:#888;letter-spacing:0;margin-top:5px}
+.mode-card{display:flex;align-items:center;justify-content:space-between;text-align:center;border:1px solid #236b88;background:#0b2938;border-radius:16px;padding:14px 8px;margin-bottom:18px}.mode-card small{color:#aaa;letter-spacing:.14em}.mode-card b{display:block;color:#36a9ff;font-size:19px;margin:6px 0}.mode-card p{margin:0;color:#aaa;font-size:12px}
+.settings-tabs{display:flex;gap:5px;position:sticky;top:56px;background:#071722;padding:8px 0;z-index:2}.settings-tabs button{flex:1;font-size:19px;padding:10px;border-radius:30px}.settings-tabs button.on{background:#36a9ff;color:#111;border-color:#36a9ff}
+.settings-title{color:#36a9ff;font-weight:900;letter-spacing:.12em;margin:22px 0 18px;border-bottom:2px solid #36a9ff;width:max-content;padding-bottom:7px}.setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:20px 0 8px;font-size:12px;letter-spacing:.1em;color:#c5c5c5}.setting-row output{color:#36a9ff;font-size:16px;white-space:nowrap;font-weight:700}
+.settings-dialog input[type=range]{width:100%;accent-color:#36a9ff;margin:8px 0 20px}.setting-toggle{display:flex;align-items:center;justify-content:space-between;margin:20px 0;color:#ccc;font-size:13px;letter-spacing:.05em}.setting-toggle input{width:22px;height:22px;accent-color:#36a9ff}
+.setting-segment{display:flex;margin:8px 0 20px}.setting-segment button{flex:1;font-size:12px;padding:10px 5px}.setting-segment button.on{background:#10384a;color:#36a9ff;border-color:#36a9ff}.setting-help{font-size:11px;color:#888;margin:-12px 0 16px;line-height:1.5}.settings-footer{display:flex;gap:8px;position:sticky;bottom:-18px;background:#071722;padding:12px 0 4px}.settings-footer button{flex:1}
+.settings-tabs button{color:#9db6c0;background:#0b202b;border-color:#173b4b}.settings-tabs button.on{background:#36a9ff;color:#04131b;border-color:#36a9ff;box-shadow:0 0 18px #36a9ff55}.setting-segment button{color:#9db6c0}.setting-segment button.on{background:#10384a;color:#36a9ff;border-color:#36a9ff}.setting-row output{color:#36a9ff}.settings-title{color:#36a9ff;border-color:#36a9ff}.settings-dialog input[type=range]{accent-color:#36a9ff}.settings-dialog button{border-color:#245064}.settings-dialog .start{background:#20d6a0;color:#041b16}.pro-note{letter-spacing:.08em}.mode-card b{color:#36a9ff}.mode-card{border-color:#236b88;background:#0b2938}.settings-head h2{letter-spacing:.12em}.settings-dialog .setting-help{line-height:1.6}.settings-dialog .setting-toggle{min-height:34px}
+@media(max-width:380px){.settings-dialog{padding:12px}.settings-tabs{gap:4px}.settings-tabs button{font-size:16px;padding:9px 5px}.setting-row{font-size:11px;letter-spacing:.05em}}
+
+.sheet{--ac:#36a9ff;max-width:460px;width:100%;max-height:92dvh;margin:auto auto 0;padding:0 16px 14px;border:0;border-top:2px solid var(--ac);border-radius:26px 26px 0 0;background:#08141c;color:var(--ink);overflow:auto;box-shadow:0 -6px 30px color-mix(in srgb,var(--ac) 25%,transparent)}
+.sheet::before{content:"";display:block;width:44px;height:4px;border-radius:4px;background:#2a4452;margin:8px auto}
+.s-head{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#08141c;z-index:3;padding:4px 0 8px}
+.s-head h2{margin:0;color:var(--ac);letter-spacing:.2em;font-size:20px}
+.s-card{border:1px solid var(--line);background:#0c1b25;border-radius:16px;padding:12px;margin:10px 0}
+.s-mode{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,#08141c);text-align:center}
+.s-mode .row{justify-content:space-between}
+.s-mode b{color:var(--ac);font-size:19px;display:block;margin:4px 0;cursor:pointer}
+.s-tabs{display:flex;align-items:center;gap:6px;padding:6px;border-radius:999px;background:#0b1116;border:1px solid rgba(255,255,255,.08);position:sticky;top:46px;z-index:3}
+.s-tabs button{flex:1;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:transparent;color:#9aa3ad;font-size:18px;padding:11px 0;transition:.18s}
+.s-tabs button.on{background:var(--ac);color:#0b1116;box-shadow:0 0 18px color-mix(in srgb,var(--ac) 65%,transparent)}
+.s-title{color:var(--ac);font-weight:900;letter-spacing:.1em;margin:20px 0 6px;padding-bottom:6px;border-bottom:2px solid var(--ac);width:max-content}
+.s-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:20px 0 6px;font-size:12px;letter-spacing:.1em;color:#c5d3d9}
+.s-row .q{width:22px;height:22px;padding:0;border-radius:50%;font-size:12px;margin-left:8px}
+.s-row output{margin-left:auto;color:var(--ac);font:700 15px ui-monospace,monospace;border-bottom:2px solid var(--ac)}
+.s-help{font-size:11px;color:var(--mute);line-height:1.6;margin:0 0 6px}
+.sheet input[type=range]{width:100%;accent-color:var(--ac)}
+.sw{position:relative;width:52px;height:30px;flex:none;margin:0}.sw input{appearance:none;width:100%;height:100%;border-radius:20px;background:#1b2b34;border:1px solid var(--line);margin:0;cursor:pointer}.sw input:checked{background:color-mix(in srgb,var(--ac) 35%,#08141c);border-color:var(--ac)}.sw i{position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:#6b7f88;pointer-events:none;transition:.2s}.sw input:checked+i{left:26px;background:var(--ac)}
+.s-seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:6px 0}.s-seg button{flex:1;border:0;border-radius:0;background:none;font:700 12px ui-monospace,monospace;color:#9db6c0}.s-seg button.on{background:color-mix(in srgb,var(--ac) 20%,#08141c);color:var(--ac)}
+.chips{display:flex;gap:8px;overflow-x:auto;align-items:center;padding:4px 0}.chip{flex:none;text-align:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:11px}.chip b{display:block;font:700 16px ui-monospace,monospace;margin-top:4px}.chip.last{border-color:var(--ac);color:var(--ac)}
+.s-foot{display:flex;gap:8px;position:sticky;bottom:0;background:#08141c;padding-top:10px;margin-top:16px}.s-foot button{flex:1}.s-foot .start{background:var(--ac);color:#04131b}
+#mpk button{display:block;width:100%;text-align:left;margin:8px 0}
+#lobby{position:relative}
+.gl{background:rgba(10,18,24,.9);border:1px solid var(--line);border-radius:22px;backdrop-filter:blur(8px)}
+#game #mapw{position:absolute;inset:0;border-radius:0;min-height:0;flex:none}
+#hud2{position:absolute;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));padding:14px 16px;z-index:3;background:rgba(16,18,22,.88);border:1px solid rgba(255,255,255,.08);border-radius:22px;backdrop-filter:blur(12px)}
+.hg{display:flex;gap:14px;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:10px;align-items:stretch}
+.hg>div:first-child{flex:1;border-right:1px solid rgba(255,255,255,.08);padding-right:14px}
+.hg>div:last-child{flex:1.15;display:flex;flex-direction:column;justify-content:center}
+.hl{font-size:12px;color:#9aa3ad;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.hl b{color:#eef3f8;font-weight:700}
+.hb{font-size:42px;font-weight:900;letter-spacing:-.02em;line-height:1.1;color:#fff;margin-top:4px;font-variant-numeric:tabular-nums}
+.hs{font-size:11px;color:#9aa3ad;margin-top:2px;font-variant-numeric:tabular-nums}
+.bar{height:7px;border-radius:99px;background:rgba(255,255,255,.12);margin:8px 0;overflow:hidden;flex:1}
+.bar i{display:block;height:100%;background:#e4493c;width:0;border-radius:99px;transition:width .3s}
+.hr{display:flex;align-items:center;gap:10px;padding-top:10px;font-size:13px}
+.hr .bar{margin:0}
+.hr b{color:#eef3f8;font-variant-numeric:tabular-nums}
+#cmp{position:absolute;right:14px;top:calc(198px + env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 10px system-ui;text-align:center;line-height:1.1;z-index:3;color:#fff;background:rgba(16,18,22,.88);border:1px solid rgba(255,255,255,.1)}
+#cmp .n-tri{color:#e4493c;font-size:10px;line-height:1}
+#game #oz{top:calc(198px + env(safe-area-inset-top,0px));right:68px;z-index:4}
+#game #feed{bottom:auto;top:calc(252px + env(safe-area-inset-top,0px));z-index:3}
+#stc{position:absolute;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom,0px));padding:10px 12px;z-index:3;background:rgba(16,18,22,.9);border:1px solid rgba(255,255,255,.08);border-radius:22px;backdrop-filter:blur(12px)}
+#rdr{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#9aa3ad;padding:4px 6px 10px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:8px;cursor:pointer}
+#rdr-left{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px;min-width:0}
+#rdr b{color:#fff;font-weight:700}
+#rdr .chev{color:#8c96a0;font-size:16px;flex:none}
+#stb{text-align:center;background:rgba(255,255,255,.045);border-radius:15px;padding:12px 10px}
+#stb b{font-size:19px;font-weight:800;color:#fff;display:block}
+#t2{color:#9aa3ad;font-size:13px;margin-top:3px}
+#game #tg{position:absolute;right:14px;bottom:calc(215px + env(safe-area-inset-bottom,0px));width:auto;margin:0;padding:12px 16px;z-index:4;background:rgba(228,73,60,.92);color:#fff;border:0;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#nav{position:absolute;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;z-index:6}
+#npill{flex:1;display:flex;padding:6px;gap:6px}#npill button{flex:1;border:0;border-radius:18px;background:none;padding:12px;color:var(--mute)}#npill button.on{background:color-mix(in srgb,var(--red) 22%,transparent);color:var(--red)}
+#nmore{width:64px;border-radius:50%;font-size:20px;padding:0;color:var(--ink)}
+#radio{position:absolute;inset:0;background:#0a1117;z-index:4;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top,0px)) 14px calc(86px + env(safe-area-inset-bottom,0px))}
+#rmsg{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;justify-content:flex-end}
+.m{max-width:80%;align-self:flex-start;padding:10px 14px;border-radius:18px;background:#16222b}.m small{display:block;color:var(--mute);font-size:11px}.m.sys{align-self:center;background:none;color:var(--org);text-align:center;font-weight:700;font-size:13px}
+#rq{display:flex;gap:8px;overflow-x:auto;padding:10px 0}#rq button{flex:none;border-radius:20px;padding:10px 14px;background:none}
+#dml button{display:block;width:100%;text-align:left;margin:8px 0}
+
+.map-pick-grid{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;margin:8px 0 12px;scroll-snap-type:x proximity}
+.map-tile-card{flex:0 0 132px;position:relative;border:1.5px solid var(--line);border-radius:16px;overflow:hidden;background:#0d141a;cursor:pointer;text-align:left;padding:0;display:flex;flex-direction:column;scroll-snap-align:start;transition:.18s}
+.map-tile-card.on{border-color:#f05a36;box-shadow:0 0 0 1px #f05a36}
+.map-tile-thumb{height:112px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.map-tile-thumb.std{background:linear-gradient(145deg,#1b2530,#0f151c)}
+.map-tile-thumb.ngt{background:linear-gradient(145deg,#070a0e,#111720)}
+.map-tile-thumb.sat{background:radial-gradient(circle at 45% 45%,#3c4f37 0%,#283129 45%,#181c1a 100%)}
+.map-tile-ring{width:64px;height:64px;border-radius:50%;border:2px solid #f05a36;position:relative;z-index:1}
+.map-tile-streets{position:absolute;inset:0;opacity:.35;background-image:linear-gradient(to right,rgba(255,255,255,.16) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.16) 1px,transparent 1px);background-size:18px 18px}
+.map-tile-badge{position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;background:#f05a36;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;font-weight:900;z-index:2}
+.map-tile-body{padding:10px;background:#12161b;flex:1}
+.map-tile-body b{display:block;font-size:14px;color:#fff;margin-bottom:4px}
+.map-tile-body small{display:block;font-size:11px;color:#9aa3ad;line-height:1.35}
+.map-pick-sub{font-size:12px;color:#9aa3ad;margin:-4px 0 8px;line-height:1.45}
+
+#tileLayer{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:#0a0d10}
+#tileLayer img{position:absolute;width:256px;height:256px;user-select:none;-webkit-user-drag:none;max-width:none}
+#cv{z-index:1;background:transparent!important}
+
+#home.zone-blue-home:not(.hide){
+  position:relative;
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:14px;
+  padding:8px 2px 6px;
+  border-radius:26px;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(92, 200, 255, .28), transparent 44%),
+    radial-gradient(circle at 12% 78%, rgba(16, 185, 165, .16), transparent 46%),
+    linear-gradient(165deg, #07223a 0%, #0b3b63 48%, #071929 100%);
+  border:1px solid rgba(110, 206, 255, .26);
+  box-shadow:0 18px 45px rgba(2, 10, 18, .65), inset 0 1px 0 rgba(255,255,255,.14);
+  overflow:hidden;
+}
+#home.zone-blue-home::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  opacity:.14;
+  background-image:
+    linear-gradient(to right, rgba(160,225,255,.35) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(160,225,255,.35) 1px, transparent 1px);
+  background-size:28px 28px;
+}
+.zh-inner{position:relative;z-index:1;display:flex;flex-direction:column;gap:12px;padding:0 12px;flex:1}
+.zh-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px}
+.zh-brand{display:inline-flex;align-items:center;gap:8px;font-weight:950;letter-spacing:.26em;font-size:21px;color:#fff}
+.zh-radar-dot{width:11px;height:11px;border-radius:50%;background:#4cc9ff;box-shadow:0 0 0 5px rgba(76,201,255,.22),0 0 14px #4cc9ff}
+.zh-edit-name{background:rgba(6,22,38,.55);border:1px solid rgba(145,218,255,.28);color:#d7f2ff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.zh-greet-wrap{margin-top:2px}
+.zh-greet{margin:0;font-size:44px;line-height:.98;font-weight:950;letter-spacing:-.03em;color:#ffffff;text-shadow:0 6px 24px rgba(0,15,32,.45)}
+.zh-greet span.zh-accent{color:#7be0ff}
+.zh-sub{margin:8px 0 0;color:rgba(225,244,255,.82);font-size:14px;line-height:1.45;font-weight:600}
+.zh-name-box{background:rgba(5,19,33,.62);border:1px solid rgba(125,211,252,.26);border-radius:16px;padding:10px 12px;backdrop-filter:blur(8px)}
+.zh-name-box label{display:flex;justify-content:space-between;margin:0 0 6px;font-size:11px;letter-spacing:.12em;color:#8fd8fa;font-weight:800}
+.zh-name-box input.t{padding:10px 12px;border-radius:10px;background:rgba(10,36,59,.75);border:1px solid rgba(125,211,252,.25);color:#fff;font-weight:700}
+.zh-banner{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:18px;background:linear-gradient(125deg, #0d2b45 0%, #134e7a 55%, #1976b8 100%);border:1px solid rgba(138,218,255,.35);box-shadow:0 10px 24px rgba(2,14,26,.4);text-align:left;cursor:pointer;overflow:hidden}
+.zh-banner::after{content:"";position:absolute;right:-24px;top:-24px;width:110px;height:110px;border-radius:50%;border:2px solid rgba(155,228,255,.22);box-shadow:0 0 0 18px rgba(155,228,255,.08)}
+.zh-banner-tag{font-size:10px;letter-spacing:.18em;font-weight:800;color:#8ee3ff;text-transform:uppercase}
+.zh-banner b{display:block;font-size:19px;font-weight:900;color:#fff;margin:2px 0}
+.zh-banner small{display:block;font-size:12px;color:rgba(232,248,255,.82)}
+.zh-banner-chev{font-size:22px;color:#9ee8ff;font-weight:900;z-index:1}
+.zh-actions{display:flex;flex-direction:column;gap:10px;margin-top:2px}
+.zh-btn-primary{width:100%;padding:15px 16px;border-radius:16px;border:0;background:#ffffff;color:#06233b;font-weight:900;font-size:15px;letter-spacing:.04em;box-shadow:0 8px 22px rgba(2,12,24,.35)}
+.zh-btn-secondary{width:100%;padding:15px 16px;border-radius:16px;border:1px solid rgba(150,224,255,.38);background:rgba(130,214,255,.2);color:#ffffff;font-weight:800;font-size:15px;letter-spacing:.03em;backdrop-filter:blur(6px)}
+.zh-room-row{display:flex;gap:8px;align-items:center}
+.zh-room-row input.t{padding:11px 12px;border-radius:12px;background:rgba(5,19,33,.65);border:1px solid rgba(125,211,252,.25);color:#fff;font-size:13px}
+.zh-room-row .ic{padding:11px 12px;border-radius:12px;background:rgba(9,32,53,.8);border-color:rgba(125,211,252,.28);color:#b9e8ff;font-size:12px}
+.zh-links{display:flex;justify-content:center;gap:12px;align-items:center;font-size:13px;font-weight:700;padding:2px 0}
+.zh-links button{background:none;border:0;padding:4px 6px;color:rgba(225,245,255,.88);text-decoration:underline;text-underline-offset:3px;font-size:13px}
+.zh-links span{color:rgba(160,222,255,.45)}
+.zh-dock{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-around;margin:0 10px 4px;padding:8px 10px;border-radius:999px;background:rgba(4,15,26,.88);border:1px solid rgba(130,212,255,.22);backdrop-filter:blur(12px)}
+.zh-dock button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:transparent;border:0;padding:6px 4px;border-radius:999px;color:#8fb3c6;font-size:11px;font-weight:700}
+.zh-dock button.on{background:rgba(54,169,255,.2);color:#6fd5ff}
+
+#onboard{
+  position:fixed;
+  inset:0;
+  z-index:50;
+  display:flex;
+  justify-content:center;
+  background:radial-gradient(circle at 80% 10%, rgba(54,169,255,.18), transparent 48%), #060d14;
+  color:#eaf7fb;
+  padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(18px + env(safe-area-inset-bottom,0px));
+  overflow-y:auto;
+}
+.ob-wrap{
+  width:100%;
+  max-width:440px;
+  min-height:100%;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:16px;
+}
+.ob-top{display:flex;flex-direction:column;gap:12px}
+.ob-bar-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ob-back{
+  background:rgba(12,32,43,.85);
+  border:1px solid rgba(110,206,255,.26);
+  color:#d8f2ff;
+  border-radius:999px;
+  padding:7px 13px;
+  font-size:12px;
+  font-weight:800;
+}
+.ob-step-lbl{font-size:12px;font-weight:800;letter-spacing:.12em;color:#7be0ff}
+.ob-prog{display:flex;gap:6px}
+.ob-prog span{flex:1;height:4px;border-radius:999px;background:rgba(255,255,255,.14);transition:.2s}
+.ob-prog span.done{background:#36a9ff;box-shadow:0 0 10px rgba(54,169,255,.45)}
+.ob-h1{margin:6px 0 6px;font-size:32px;line-height:1.06;font-weight:950;letter-spacing:-.02em;color:#fff}
+.ob-sub{margin:0;font-size:14px;line-height:1.5;color:#95b3c2}
+.ob-card{
+  margin-top:16px;
+  background:rgba(10,27,40,.88);
+  border:1px solid rgba(110,206,255,.24);
+  border-radius:16px;
+  padding:14px;
+}
+.ob-year-in{
+  width:100%;
+  text-align:center;
+  font-size:28px;
+  font-weight:900;
+  letter-spacing:.18em;
+  padding:14px;
+  border-radius:12px;
+  border:1.5px solid rgba(110,206,255,.35);
+  background:#061522;
+  color:#fff;
+}
+.ob-preview-badge{
+  margin-top:12px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 12px;
+  border-radius:12px;
+  background:#071928;
+  border:1px solid rgba(110,206,255,.18);
+  font-size:12px;
+  color:#95b3c2;
+}
+.ob-live-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  background:rgba(54,169,255,.16);
+  border:1px solid rgba(54,169,255,.45);
+  color:#7be0ff;
+  padding:4px 10px;
+  border-radius:999px;
+  font-weight:800;
+  font-size:12px;
+}
+.ob-live-dot{width:7px;height:7px;border-radius:50%;background:#36a9ff;box-shadow:0 0 8px #36a9ff}
+.ob-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ob-chip{
+  background:rgba(54,169,255,.12);
+  border:1px solid rgba(54,169,255,.3);
+  color:#cbeeff;
+  border-radius:999px;
+  padding:6px 12px;
+  font-size:12px;
+  font-weight:700;
+}
+.ob-status{margin-top:8px;font-size:12px;font-weight:700;color:#7be0ff;min-height:18px}
+.ob-loc-map{
+  height:112px;
+  border-radius:14px;
+  border:1px solid rgba(110,206,255,.25);
+  background:
+    radial-gradient(circle at 65% 50%, rgba(54,169,255,.22), transparent 55%),
+    linear-gradient(135deg,#081c2c,#0c283d);
+  background-size:100% 100%;
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin-bottom:12px;
+  overflow:hidden;
+}
+.ob-loc-grid{
+  position:absolute;inset:0;opacity:.22;
+  background-image:linear-gradient(to right,rgba(140,220,255,.35) 1px,transparent 1px),linear-gradient(to bottom,rgba(140,220,255,.35) 1px,transparent 1px);
+  background-size:24px 24px;
+}
+.ob-loc-pin{
+  position:relative;z-index:1;
+  background:#071724;
+  border:1.5px solid #36a9ff;
+  color:#fff;
+  padding:6px 14px;
+  border-radius:999px;
+  font-weight:900;
+  font-size:13px;
+  box-shadow:0 0 18px rgba(54,169,255,.35);
+}
+.ob-rule{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(255,255,255,.07)}
+.ob-rule:first-of-type{border-top:0;padding-top:2px}
+.ob-rule b{display:block;font-size:14px;color:#fff;margin-bottom:2px}
+.ob-rule small{display:block;font-size:12px;color:#95b3c2;line-height:1.45}
+.ob-foot{display:flex;flex-direction:column;gap:10px;padding-top:8px}
+.ob-next{
+  width:100%;
+  padding:15px;
+  border-radius:15px;
+  border:0;
+  background:#36a9ff;
+  color:#04131b;
+  font-weight:900;
+  font-size:15px;
+  box-shadow:0 8px 24px rgba(54,169,255,.3);
+}
+.ob-next:disabled{background:#152c3d;color:#6c8b9c;box-shadow:none}
+.ob-ghost{
+  background:transparent;
+  border:1px solid rgba(130,210,255,.22);
+  color:#a7cde0;
+  border-radius:14px;
+  padding:12px;
+  font-size:13px;
+  font-weight:700;
+}
+
+.prof-modal-card{
+  background:rgba(8,22,34,.96);
+  border:1px solid rgba(110,206,255,.35);
+  border-radius:20px;
+  padding:16px;
+  color:#eaf7fb;
+  max-width:420px;
+  width:92%;
+}
+.prof-field{margin:10px 0}
+.prof-field small{display:block;font-size:11px;letter-spacing:.1em;color:#8fd8fa;font-weight:800;margin-bottom:5px}
+.prof-row-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.prof-summary-line{font-size:12px;color:#95b3c2;margin:8px 0 12px;line-height:1.45}
+</style>
+</head>
+<body>
+<div id="app">
+
+<section id="home" class="zone-blue-home">
+  <div class="zh-inner">
+    <div class="zh-top">
+      <div class="zh-brand"><span class="zh-radar-dot"></span><span>ZONE</span></div>
+      <button type="button" class="zh-edit-name" id="zhFocusName" aria-label="Edit player profile">✎ Profile</button>
+    </div>
+
+    <div class="zh-greet-wrap">
+      <h1 class="zh-greet" id="zhGreet">Hi,<br><span class="zh-accent" id="zhNameOut">Player.</span></h1>
+      <p class="zh-sub">Host a live GPS zone or jump into a room code with friends.</p>
+    </div>
+
+    <div class="zh-name-box">
+      <label for="hn"><span>PLAYER CALLSIGN</span><span id="zhTagHint">@TAG</span></label>
+      <input class="t" id="hn" placeholder="Enter your name" maxlength="14" autocomplete="off">
+    </div>
+
+    <button type="button" class="zh-banner" id="zhSeasonBanner" aria-label="Open map and zone setup">
+      <div>
+        <div class="zh-banner-tag">COBALT RADAR • SEASON 01</div>
+        <b>Deep Blue Hunt.</b>
+        <small>Real-world GPS • Shrink zones • Live pings</small>
+      </div>
+      <span class="zh-banner-chev">›</span>
+    </button>
+
+    <div class="zh-actions">
+      <button type="button" class="zh-btn-primary" id="hc">Host a game</button>
+      <button type="button" class="zh-btn-secondary" id="hj">Join with a code</button>
+    </div>
+
+    <div class="zh-room-row">
+      <input class="t" id="hz" placeholder="ROOM CODE" maxlength="6" autocomplete="off" style="flex:1">
+      <button type="button" class="ic" id="hs" aria-label="Random zone id">Shuffle</button>
+    </div>
+
+    <div class="zh-links">
+      <button type="button" id="zhHow">How it works</button>
+      <span>•</span>
+      <button type="button" id="zhQuickDemo">Quick setup</button>
+    </div>
+  </div>
+
+  <nav class="zh-dock" aria-label="Home navigation">
+    <button type="button" class="on" id="zhNavPlay">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6z"/><path d="M9 3v15M15 6v15"/></svg>
+      <span>Play</span>
+    </button>
+    <button type="button" id="zhNavZone">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+      <span>Zone</span>
+    </button>
+    <button type="button" id="zhNavSetup">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      <span>Setup</span>
+    </button>
+    <button type="button" id="zhNavMe">
+      <span id="zhAvatar" style="width:18px;height:18px;border-radius:50%;background:rgba(111,213,255,.22);border:1px solid rgba(111,213,255,.5);display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#fff">P</span>
+      <span>You</span>
+    </button>
+  </nav>
+</section>
+
+<section id="lobby" class="row" style="flex-direction:column;align-items:stretch;flex:1;gap:10px">
+  <button class="ic" id="tn" aria-label="Game settings" style="position:absolute;top:4px;right:4px;z-index:2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+  <div class="row">
+    <div style="flex:1">
+      <button class="ic" id="bkh" style="padding:4px 8px;margin-bottom:4px">Leave</button><div class="mute">ZONE</div>
+      <div class="row"><span class="big" id="zc"></span><button class="ic" id="cp" aria-label="Copy zone id">Copy</button></div>
+      <div class="mute" id="gm" style="color:var(--red);font-weight:700"></div>
+    </div>
+  </div>
+  <div class="row">
+    <button class="ic" style="flex:1" id="gp" aria-label="Use real GPS">GPS: off</button>
+  </div>
+  <div class="card row" style="justify-content:space-around">
+    <div><span class="big red" id="ns">0</span><div class="mute">SEEKERS</div></div>
+    <b class="mute">VS</b>
+    <div><span class="big grn" id="nh">0</span><div class="mute">HIDERS</div></div>
+  </div>
+  <div class="row"><button id="rt" style="flex:1">RANDOM TEAMS</button></div>
+  <div class="card" style="font-size:11px;color:var(--mute);line-height:1.5">REAL GPS MODE • Each player moves with their live device GPS coordinates on the real map. Opponents appear during Ping pulses.</div>
+  <div class="cols"><div class="col" id="cs"></div><div class="col" id="ch"></div></div>
+  <div class="row"><button class="red" id="js" style="flex:1"></button><button class="grn" id="jh" style="flex:1"></button></div>
+  <button class="red" id="hw">HOW TO PLAY</button>
+  <label class="card" style="margin:0"><span>Spectator Mode</span><input type="checkbox" id="sp"></label>
+  <div class="card row grn" id="tip" style="font-size:12px"><span style="flex:1;color:var(--ink)"><b>TIP</b> Turn on GPS before or right after starting to track your live real-world position.</span><button class="ic" id="tx" aria-label="Close tip">x</button></div>
+  <button class="start" id="sb"></button>
+</section>
+
+<section id="game" class="hide" style="position:fixed;inset:0;margin:0 auto;width:100%;max-width:460px;background:var(--bg);overflow:hidden">
+<div id="mapw"><div id="tileLayer"></div><canvas id="cv"></canvas><div id="dpad" class="hide" style="position:absolute;right:12px;top:42%;z-index:6;display:grid;grid-template-columns:repeat(3,44px);gap:4px"><span></span><button data-m="1,0" aria-label="North">&#9650;</button><span></span><button data-m="0,-1" aria-label="West">&#9664;</button><span></span><button data-m="0,1" aria-label="East">&#9654;</button><button data-m="-1,0" aria-label="South">&#9660;</button><span></span></div>
+<div id="attr" style="position:absolute;left:50%;transform:translateX(-50%);bottom:1px;white-space:nowrap;font-size:8px;color:#ddd;background:rgba(0,0,0,.45);padding:1px 5px;border-radius:4px;pointer-events:none;z-index:9999">&copy; OpenStreetMap contributors &middot; &copy; CARTO &middot; Imagery &copy; Esri</div><div id="oz" class="hide"></div><div id="feed"></div><div id="end" class="hide"><span id="et"></span><button id="bk">BACK TO LOBBY</button></div></div>
+<div id="hud2" class="gl"><div class="hg"><div><div class="hl"><span id="hdLab"></span><b id="rl"></b></div><div class="hb" id="hdT"></div></div><div><div class="hl"><span>Next ping</span><b id="hdP"></b></div><div class="bar"><i id="hdB"></i></div><div class="hs" id="hdS"></div></div></div>
+<div class="hr"><span class="hl">Runners left</span><div class="bar"><i id="rlB"></i></div><b id="rlN"></b></div></div>
+<div id="cmp" class="gl"><span class="n-tri">▲</span><span>N</span></div>
+<button class="red hide" id="tg">TAG NEARBY</button>
+<div id="stc" class="gl"><div id="rdr" title="Open Radio"><div id="rdr-left"><b id="rdW"></b><span id="rdM"></span></div><span class="chev">›</span></div><div id="stb"><b id="t1"></b><div id="t2"></div></div></div>
+<div id="radio" class="hide"><h2 style="margin:0">Radio</h2><div class="mute" id="rch"></div><div id="rmsg"></div><div id="rq"></div><div class="row"><input class="t" id="rin" placeholder="Message your team" maxlength="80" autocomplete="off" style="flex:1"><button class="ic" id="rsd">Send</button></div></div>
+<div id="nav"><div id="npill" class="gl"><button id="nm" class="on">🗺 Map</button><button id="nr">📻 Radio</button></div><button id="nmore" class="gl" aria-label="Demo controls">⋯</button></div>
+</section>
+</div>
+
+<dialog id="profDlg" style="background:transparent;border:0;padding:0;max-width:none;width:100vw;height:100dvh;margin:0">
+  <div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:16px">
+    <div class="prof-modal-card">
+      <div class="row" style="justify-content:space-between">
+        <b style="font-size:18px;color:#7be0ff">Player Profile</b>
+        <button type="button" class="ic" id="profClose" aria-label="Close profile">✕</button>
+      </div>
+      <div class="prof-summary-line" id="profMetaSummary">Customize how your name and @tag appear in lobbies, on the map, and in Radio.</div>
+      <div class="prof-field">
+        <small>DISPLAY NAME</small>
+        <input class="t" id="profNameIn" placeholder="Your name" maxlength="14" autocomplete="off">
+      </div>
+      <div class="prof-row-2">
+        <div class="prof-field">
+          <small>@USERNAME TAG</small>
+          <input class="t" id="profTagIn" placeholder="@tag" maxlength="16" autocomplete="off">
+        </div>
+        <div class="prof-field">
+          <small>BIRTH YEAR</small>
+          <input class="t" id="profYearIn" type="number" inputmode="numeric" placeholder="2011" min="1940" max="2025">
+        </div>
+      </div>
+      <div class="prof-field">
+        <small>EMAIL (OPTIONAL)</small>
+        <input class="t" id="profEmailIn" type="email" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button type="button" id="profWizardBtn" style="flex:1;background:#0b263a;border-color:#265b7d;color:#9ee3ff">Full Setup</button>
+        <button type="button" id="profSaveBtn" class="start" style="flex:1.4;padding:12px;border-radius:12px">Save Profile</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="hd"><h3 style="margin-top:0">How to play</h3>
+<p>Hiders hide inside the zone while seekers wait. When the wait ends, seekers hunt using real GPS movement. Everyone only sees the other team when a ping reveals them. Stay inside the zone or you are out after the time limit. Seekers tag hiders by getting within tag distance. The match ends when no hiders are left.</p>
+<button onclick="this.closest('dialog').close()" style="width:100%">Got it</button></dialog>
+
+<dialog id="sd" class="sheet">
+<div class="s-head"><h2>GAME SETUP</h2><button class="ic" id="closeSetup" aria-label="Close">✕</button></div>
+<div class="s-card"><div class="mute" style="margin-bottom:8px">PRESETS</div><div class="row"><select id="ps" style="flex:1"></select><button class="ic" id="psv">SAVE</button></div></div>
+<div class="s-card s-mode"><div class="row"><button class="ic" id="mp">‹</button><div style="flex:1"><div class="mute">GAME MODE</div><b id="mn"></b></div><button class="ic" id="mx">›</button></div><p id="md" style="margin:6px 0 0;color:#aab;font-size:13px"></p></div>
+<div class="s-tabs" id="tabs"><button data-t="g" aria-label="Gameplay" title="Gameplay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="8" cy="18" r="2" fill="currentColor"/></svg></button><button data-t="m" aria-label="Zone and map" title="Zone and map"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6z"/><path d="M9 3v15M15 6v15"/></svg></button><button data-t="a" aria-label="Gameplay & Alerts" title="Gameplay & Alerts"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 7h12a5 5 0 0 1 5 5v3a4 4 0 0 1-6.8 2.8L14 15.6h-4l-2.2 2.2A4 4 0 0 1 1 15v-3a5 5 0 0 1 5-5zm2.2 3.5v1.3H6.9v1.4h1.3v1.3h1.4v-1.3h1.3v-1.4H9.6v-1.3H8.2zm7.3.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm2.4 1.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg></button><button data-t="e" aria-label="Shop and economy" title="Shop and economy"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 6.5v11M14.8 9.2a2.5 2.5 0 0 0-2.8-1.5c-1.5 0-2.4.8-2.4 1.9 0 2.5 5.2 1.3 5.2 4.5 0 1.3-1.1 2.2-2.7 2.2-1.4 0-2.5-.6-2.9-1.7"/></svg></button></div>
+<div id="settingsTitle" class="s-title"></div><div id="sb2"></div>
+<div class="s-foot"><button id="resetSettings">RESET</button><button id="saveSettings" class="start">DONE</button></div>
+</dialog>
+<dialog id="mpk"><h3 style="margin-top:0">Select Game Mode</h3><div id="ml"></div><button onclick="this.closest('dialog').close()" style="width:100%">Close</button></dialog>
+<dialog id="loc" class="sheet" style="--ac:#f05a36;padding-bottom:22px">
+<div class="row" style="justify-content:space-between;align-items:center;margin-top:4px">
+  <h2 id="lt" style="margin:6px 0;font-size:22px;color:#fff">Your phone's location is off</h2>
+  <button class="ic" id="lclose" aria-label="Close">✕</button>
+</div>
+<p id="lm" style="color:#9aa3ad;line-height:1.6;margin:8px 0 16px">Turn on Location in your phone's quick settings, then try again.</p>
+<p id="ld" class="s-help"></p>
+<p id="lh" class="s-help" hidden>Phone: swipe down from the top and tap Location. Browser: tap the lock icon next to the address, open Permissions, and allow Location.</p>
+<button class="start" id="lx" style="background:#f05a36;color:#fff;border-radius:14px;padding:15px">Open location settings</button>
+<button id="lr" style="width:100%;margin-top:10px;border-radius:14px;padding:15px;background:#141b21">Try again</button>
+<button id="lt2" style="width:100%;margin-top:10px;border-radius:14px;padding:15px;background:transparent;border:1px dashed #5a6570;color:#9aa3ad">Play in test mode (no GPS)</button>
+</dialog>
+<dialog id="zed" style="--ac:#36a9ff;max-width:none;width:100vw;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#08141c;overflow:hidden">
+<div style="display:flex;flex-direction:column;width:100%;height:100dvh">
+<div class="row" style="flex:none;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 8px"><button class="ic" id="zx" aria-label="Close">✕</button><b style="font-size:19px;flex:1">Set Start Zone</b><span class="mute"><span style="color:#f0bd55">●</span> You &nbsp; <span style="color:var(--ac)">✕</span> Zone</span></div>
+<p style="flex:none;margin:0 14px 10px;text-align:center;color:var(--mute);font-size:13px">Drag the map to position the play area. You must stay inside the zone.</p>
+<div id="zmapw" style="position:relative;flex:1 1 auto;min-height:280px;width:100%;overflow:hidden;background:#0a1117"><div id="ztileLayer" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0"></div><canvas id="zcv" style="position:relative;z-index:1;width:100%;height:100%;display:block;touch-action:none;background:transparent"></canvas></div>
+<div style="flex:none;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))"><button class="start" id="zok" style="background:var(--ac);color:#04131b">Confirm</button></div>
+</div></dialog>
+<dialog id="dm" class="sheet" style="padding-bottom:22px"><h2 style="margin:6px 0;font-size:24px">Demo controls</h2><p class="s-help">A practice round. Other players are bots or remote GPS peers.</p><div id="dml"></div></dialog>
+
+<div id="onboard" class="hide" role="dialog" aria-modal="true" aria-label="Player setup">
+  <div class="ob-wrap">
+    <div class="ob-top">
+      <div class="ob-bar-row">
+        <button type="button" class="ob-back" id="obBack">← Back</button>
+        <span class="ob-step-lbl" id="obStepLbl">STEP 1 OF 5</span>
+      </div>
+      <div class="ob-prog" id="obProg">
+        <span class="done"></span><span></span><span></span><span></span><span></span>
+      </div>
+
+      <div class="ob-pane" data-step="1">
+        <h1 class="ob-h1">What year were you born?</h1>
+        <p class="ob-sub">We ask everyone once. Other players never see it.</p>
+        <div class="ob-card">
+          <input id="obYear" class="ob-year-in" type="number" inputmode="numeric" placeholder="Year" min="1940" max="2025" maxlength="4">
+          <div class="ob-status" id="obYearAge"></div>
+        </div>
+      </div>
+
+      <div class="ob-pane hide" data-step="2">
+        <h1 class="ob-h1">What should we call you?</h1>
+        <p class="ob-sub">It's how you show up on the map and in Radio.</p>
+        <div class="ob-card">
+          <input id="obName" class="t" type="text" placeholder="First name" maxlength="14" autocomplete="off">
+          <div class="ob-preview-badge">
+            <span>On the map</span>
+            <span class="ob-live-pill"><span class="ob-live-dot"></span><span id="obMapName">PLAYER</span> live</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ob-pane hide" data-step="3">
+        <h1 class="ob-h1">Pick a username</h1>
+        <p class="ob-sub">Letters, numbers and _ only.</p>
+        <div class="ob-card">
+          <input id="obHandle" class="t" type="text" placeholder="@player_tag" maxlength="16" autocomplete="off">
+          <div class="ob-status" id="obHandleMsg">Checking format...</div>
+          <div class="ob-chips" id="obHandleChips"></div>
+        </div>
+      </div>
+
+      <div class="ob-pane hide" data-step="4">
+        <h1 class="ob-h1">Save your profile</h1>
+        <p class="ob-sub">Keep your callsign and settings across sessions on this device.</p>
+        <div class="ob-card">
+          <input id="obEmail" class="t" type="email" placeholder="you@example.com (optional)" autocomplete="email">
+          <label class="setting-toggle" style="margin:12px 0 4px">
+            <span style="font-size:12px;color:#b8d7e6">Notify me about new radar modes & updates</span>
+            <input id="obUpdates" type="checkbox">
+          </label>
+          <div class="ob-status" id="obAuthMsg"></div>
+        </div>
+      </div>
+
+      <div class="ob-pane hide" data-step="5">
+        <h1 class="ob-h1">Your location</h1>
+        <p class="ob-sub">ZONE is played on real streets. Here's who sees you, and when.</p>
+        <div class="ob-card">
+          <div class="ob-loc-map">
+            <div class="ob-loc-grid"></div>
+            <div class="ob-loc-pin" id="obLocPin">PLAYER</div>
+          </div>
+          <div class="ob-rule">
+            <span>◉</span>
+            <div><b>Seekers only see pings</b><small>Your own team sees you live. Seekers get a snapshot on ping intervals, or see you if you leave the zone.</small></div>
+          </div>
+          <div class="ob-rule">
+            <span>⏱</span>
+            <div><b>Only while a round is on</b><small>Location tracking starts when a match begins and stops when the round ends.</small></div>
+          </div>
+          <div class="ob-status" id="obLocStatus"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ob-foot">
+      <button type="button" class="ob-next" id="obNext">Continue</button>
+      <button type="button" class="ob-ghost" id="obSkip">Continue with current profile →</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="hide"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let C0={lat:24.7136,lng:46.6753};
+
+const GPS={
+  on:false,
+  test:false,
+  pos:null,
+  sub:null,
+  last:null,
+  maxAcc:85,
+  async ensure(){
+    if(!navigator.geolocation)return false;
+    try{if(navigator.permissions){const s=await navigator.permissions.query({name:'geolocation'});if(s.state==='denied')return false}}catch(e){}
+    return true
+  },
+  async current(){
+    if(!await this.ensure())return null;
+    return new Promise(r=>navigator.geolocation.getCurrentPosition(
+      p=>r({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy||10}),
+      ()=>r(null),{enableHighAccuracy:true,timeout:15000,maximumAge:1500}))
+  },
+  async start(cb,filter=2){
+    if(this.test&&this.pos){
+      if(typeof cb==='function')cb({lat:this.pos.lat,lng:this.pos.lng,acc:this.pos.acc||0});
+      return true;
+    }
+    if(!await this.ensure())return false;
+    this.stop();
+    this.sub=navigator.geolocation.watchPosition(p=>{
+      if(p.coords.accuracy&&p.coords.accuracy>this.maxAcc)return;
+      const n={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy||10};
+      this.pos=n;
+      gpBtn();
+      if($('loc').open)$('loc').close();
+      if(this.last&&dist(this.last,n)<filter)return;
+      this.last=n;
+      if(typeof cb==='function')cb(n);
+    },e=>toast('GPS lost: '+e.message),{enableHighAccuracy:true,maximumAge:1000,timeout:15000});
+    return true
+  },
+  stop(){
+    if(this.sub!=null)navigator.geolocation.clearWatch(this.sub);
+    this.sub=null;
+    this.last=null;
+  }
+};
+
+const SERVER_URL = "wss://zone-gps-server.onrender.com";
+
+const NetSync={
+  room:null,
+  socket:null,
+  bc:null,
+  reconnectTimer:null,
+  manualClose:false,
+  join(roomCode){
+    this.room=(roomCode||'').trim().toUpperCase();
+    if(!this.room)return;
+    this.manualClose=false;
+    clearTimeout(this.reconnectTimer);
+    if(this.bc){try{this.bc.close()}catch(_){}}
+    if(typeof BroadcastChannel!=='undefined'){
+      this.bc=new BroadcastChannel('zone_gps_room_'+this.room);
+      this.bc.onmessage=ev=>this.handleIncoming(ev.data);
+    }
+    this.connectSocket();
+  },
+  connectSocket(){
+    if(!this.room||!SERVER_URL.startsWith('ws'))return;
+    if(this.socket&&(this.socket.readyState===WebSocket.OPEN||this.socket.readyState===WebSocket.CONNECTING)){
+      this.sendJoinPacket();
+      return;
+    }
+    try{
+      const ws=new WebSocket(SERVER_URL);
+      this.socket=ws;
+      ws.onopen=()=>{
+        this.sendJoinPacket();
+        const self=me();
+        if(self&&self.coords)this.sendMove(self);
+      };
+      ws.onmessage=ev=>{
+        try{this.handleIncoming(JSON.parse(ev.data))}catch(_){}
+      };
+      ws.onclose=()=>{
+        if(!this.manualClose&&this.room){
+          this.reconnectTimer=setTimeout(()=>this.connectSocket(),2500);
+        }
+      };
+      ws.onerror=()=>{};
+    }catch(_){}
+  },
+  sendJoinPacket(){
+    const self=me();
+    if(!self||!this.room)return;
+    this.send({
+      type:'join_room',
+      id:self.id,
+      name:self.name,
+      role:self.role,
+      level:self.level||1,
+      isOut:!!self.isOut,
+      coords:self.coords?{lat:self.coords.lat,lng:self.coords.lng}:null
+    });
+  },
+  send(payload){
+    if(!this.room)return;
+    const msg={room:this.room,ts:Date.now(),...payload};
+    if(this.bc){try{this.bc.postMessage(msg)}catch(_){}}
+    if(this.socket&&this.socket.readyState===WebSocket.OPEN){
+      this.socket.send(JSON.stringify(msg));
+    }
+  },
+  sendMove(player){
+    if(!player)return;
+    this.send({
+      type:'gps_move',
+      id:player.id,
+      name:player.name,
+      role:player.role,
+      level:player.level||1,
+      isOut:!!player.isOut,
+      coords:player.coords?{lat:player.coords.lat,lng:player.coords.lng}:null
+    });
+  },
+  sendRadio(text){
+    const self=me();
+    if(!self||!text)return;
+    this.send({
+      type:'radio_msg',
+      fromId:self.id,
+      who:self.name,
+      role:self.role,
+      t:text
+    });
+  },
+  handleIncoming(msg){
+    if(!msg||msg.room!==this.room)return;
+    if(msg.type==='room_snapshot'&&Array.isArray(msg.players)){
+      msg.players.forEach(pl=>{
+        if(!pl||pl.id===me()?.id)return;
+        const idx=P.findIndex(x=>x.id===pl.id);
+        const norm={
+          id:pl.id,
+          name:pl.name||'Player',
+          level:pl.level||1,
+          role:pl.role||'hider',
+          isOut:!!pl.isOut,
+          coords:pl.coords?{lat:pl.coords.lat,lng:pl.coords.lng}:null
+        };
+        if(idx>=0)P[idx]={...P[idx],...norm};
+        else P.push(norm);
+      });
+      lobby();
+      ui();
+      return;
+    }
+    if(msg.type==='gps_move'&&msg.id&&msg.id!==me()?.id){
+      let rem=P.find(x=>x.id===msg.id);
+      if(!rem){
+        rem={id:msg.id,name:msg.name||'Player',level:msg.level||1,role:msg.role||'hider',isOut:!!msg.isOut,coords:msg.coords?{lat:msg.coords.lat,lng:msg.coords.lng}:null};
+        P.push(rem);
+      }else{
+        if(msg.name)rem.name=msg.name;
+        if(msg.role)rem.role=msg.role;
+        if(typeof msg.isOut==='boolean')rem.isOut=msg.isOut;
+        if(msg.coords&&Number.isFinite(msg.coords.lat)&&Number.isFinite(msg.coords.lng)){
+          rem.coords={lat:msg.coords.lat,lng:msg.coords.lng};
+        }
+      }
+      if(E.phase==='active'&&R.tag!=='pin')prox(me());
+      lobby();
+      ui();
+      return;
+    }
+    if(msg.type==='player_left'&&msg.id&&msg.id!==me()?.id){
+      P=P.filter(x=>x.id!==msg.id);
+      lobby();
+      ui();
+      return;
+    }
+    if(msg.type==='radio_msg'&&msg.fromId!==me()?.id&&msg.t){
+      const m=me();
+      if(m&&msg.role&&msg.role!==m.role&&m.role!=='spectator')return;
+      E.chat=E.chat||[];
+      E.chat.push({who:msg.who||'Player',t:msg.t});
+      if(!$('radio').classList.contains('hide'))renderRadio();
+      ui();
+    }
+  }
+};
+
+const rad=x=>x*Math.PI/180;
+const dist=(a,b)=>{const dl=rad(b.lat-a.lat),dg=rad(b.lng-a.lng),x=Math.sin(dl/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dg/2)**2;return 12742000*Math.asin(Math.sqrt(x))};
+const off=(p,dx,dy)=>({lat:p.lat+dy/110540,lng:p.lng+dx/(111320*Math.cos(rad(p.lat)))});
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function hexToRgba(hex,a){
+  if(!hex||!hex.startsWith('#'))return `rgba(212,20,31,${a})`;
+  let h=hex.slice(1);
+  if(h.length===3)h=h.split('').map(c=>c+c).join('');
+  const n=parseInt(h.slice(0,6),16);
+  if(Number.isNaN(n))return `rgba(212,20,31,${a})`;
+  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hide'),2200)}
+
+const DEFAULT_R={mode:'HIDE & SEEK',wait:30,tag:'distance',dist:13,pings:true,reveal:120,pm:'all',outLimit:20,zone:600,dur:24,stages:3,min:100,vague:false,noLimit:false,zoneShape:'circle',mapStyle:'standard',transition:20,lastZoneTime:300,secretRoles:false,dynamicEndgamePings:false,immediateFirstPing:false,pingNames:false,removePingsAfter:0,outOfZonePing:false,zdx:0,zdy:0};
+let R={...DEFAULT_R};
+function rz(){return 'Z'+Math.random().toString(36).slice(2,6).toUpperCase().padEnd(4,'X')}let ZONE=rz();
+let P=[{id:'me_'+Math.random().toString(36).slice(2,7),name:'Player_1',level:4,role:'seeker',coords:null}],tip=true,sel=null;
+const me=()=>P[0];
+const seekers=()=>P.filter(p=>p.role==='seeker'),hiders=()=>P.filter(p=>p.role==='hider');
+const canStart=()=>seekers().length>0&&hiders().length>0;
+
+const E={phase:'lobby',timer:0,el:0,pc:0,rev:new Map(),loop:null,logs:[]};
+function log(m){E.logs.unshift(m);E.logs=E.logs.slice(0,4);(E.chat||(E.chat=[])).push({sys:1,t:m})}
+function triggerPing(reason='Ping!'){
+  if(!R.pings){toast('Pings are disabled in setup.');return}
+  E.pc=0;
+  const now=Date.now();
+  let count=0;
+  P.forEach(p=>{
+    if(p.isOut||p.role==='spectator'||!p.coords)return;
+    if(R.pm==='onlyHiders'&&p.role!=='hider')return;
+    const vx=R.vague?(Math.random()-.5)*80:0;
+    const vy=R.vague?(Math.random()-.5)*80:0;
+    E.rev.set(p.id,{at:now,vx,vy,out:dist(C0,p.coords)>zoneR()});
+    count++;
+  });
+  log(`${reason} Revealed ${count} player(s).`);
+  ui();
+}
+function pingWindowMs(){
+  return (R.removePingsAfter&&R.removePingsAfter>0)?R.removePingsAfter*1000:10000;
+}
+function pruneExpiredPings(){
+  const maxAge=pingWindowMs(),now=Date.now();
+  for(const [id,info] of E.rev.entries()){
+    if(now-info.at>=maxAge)E.rev.delete(id);
+  }
+}
+
+async function startMatch(){
+  if(E.loop)clearInterval(E.loop);
+  if(!canStart()){toast('Need at least 1 seeker and 1 hider to start.');return}
+  E.el=0;E.pc=0;E.rev.clear();E.logs=[];E.chat=[];E.spd=1;E.tot=hiders().length;sel=null;
+  P.forEach(p=>{if(p.zombieTurned){p.role='hider';delete p.zombieTurned;}p.isOut=false;p.outLeft=null;});
+
+  if(GPS.on&&!GPS.pos&&!GPS.test){
+    const cur=await GPS.current();
+    if(cur)GPS.pos=cur;
+  }
+
+  const anchor=(GPS.on&&GPS.pos)?{lat:GPS.pos.lat,lng:GPS.pos.lng}:C0;
+  C0=off(anchor,R.zdx||0,R.zdy||0);
+
+  const self=me();
+  if(self){
+    if(GPS.on&&GPS.pos){
+      self.coords={lat:GPS.pos.lat,lng:GPS.pos.lng};
+    }else if(!self.coords){
+      self.coords={...anchor};
+    }
+    NetSync.sendMove(self);
+  }
+
+  if(R.wait>0){E.phase='wait';E.timer=R.wait;log('Seeker wait started: '+E.timer+'s')}
+  else{
+    E.phase='active';
+    log('Match is live!');
+    if(R.immediateFirstPing&&R.pings)triggerPing('Initial ping!');
+  }
+  E.loop=setInterval(tick,1000);
+  show('game');
+  $('radio').classList.add('hide');
+  $('nm').classList.add('on');
+  $('nr').classList.remove('on');
+  ui();
+
+  if(GPS.on){
+    GPS.start(n=>{
+      if(!self)return;
+      self.coords={lat:n.lat,lng:n.lng};
+      NetSync.sendMove(self);
+      if(E.phase==='wait'||E.phase==='active')move(self,self.coords);
+    },2);
+  }
+}
+
+function move(p,c){
+  if(!p||!c||!Number.isFinite(c.lat)||!Number.isFinite(c.lng)||p.isOut||p.role==='spectator')return;
+  if(p.role==='seeker'&&E.phase==='wait')return;
+  p.coords={lat:c.lat,lng:c.lng};
+  if(p.id===me()?.id)NetSync.sendMove(p);
+  if(E.phase==='active'&&R.tag!=='pin')prox(p);
+  ui();
+}
+function manualTag(sid,hid){
+  if(E.phase!=='active')return false;
+  const s=P.find(p=>p.id===sid),h=P.find(p=>p.id===hid);
+  if(!s||!h||!s.coords||!h.coords||h.isOut||s.isOut||s.role!=='seeker'||h.role!=='hider')return false;
+  if(dist(s.coords,h.coords)<=R.dist){applyTag(s,h);ui();return true}
+  return false;
+}
+function prox(m){
+  if(!m||!m.coords)return;
+  for(const o of P){
+    if(o.id===m.id||o.isOut||!o.coords||o.role==='spectator')continue;
+    if(dist(m.coords,o.coords)>R.dist)continue;
+    if(m.role==='seeker'&&o.role==='hider')applyTag(m,o);
+    else if(m.role==='hider'&&o.role==='seeker'&&R.tag==='auto')applyTag(o,m);
+  }
+}
+function applyTag(s,h){
+  if(R.mode==='ZOMBIE APOCALYPSE'){h.role='seeker';h.zombieTurned=true;log(h.name+' became a Zombie!')}
+  else{h.isOut=true;log(h.name+' was tagged by '+s.name+'!')}
+  if(h.id===me()?.id||s.id===me()?.id)NetSync.sendMove(h);
+  checkEnd();
+}
+function checkEnd(){
+  if(!hiders().some(p=>!p.isOut)&&E.phase!=='ended'){E.phase='ended';clearInterval(E.loop);log('Game over! All hiders found.')}
+}
+function tick(){
+  pruneExpiredPings();
+  if(E.phase==='wait'){
+    E.timer--;
+    if(E.timer<=0){
+      E.phase='active';
+      log('Seekers can move now!');
+      if(R.immediateFirstPing&&R.pings)triggerPing('Initial ping!');
+    }
+    ui();return;
+  }
+  if(E.phase!=='active')return;
+  E.el++;E.pc++;
+  const zr=zoneR();
+  P.forEach(p=>{
+    if(p.isOut||p.role==='spectator'||!p.coords)return;
+    const outside=dist(C0,p.coords)>zr;
+    if(!outside)p.outLeft=null;
+    else{
+      p.outLeft=(p.outLeft==null?R.outLimit:p.outLeft)-1;
+      if(R.outOfZonePing&&R.pings&&p.outLeft>0&&(R.outLimit-p.outLeft)%5===0){
+        E.rev.set(p.id,{at:Date.now(),vx:0,vy:0,out:true});
+        log('Out-of-zone alert: '+p.name+' is outside!');
+      }
+      if(p.outLeft<=0){p.isOut=true;p.outLeft=null;log(p.name+' is out (left the zone).')}
+    }
+  });
+  const aliveHiders=hiders().filter(p=>!p.isOut).length;
+  const interval=(R.dynamicEndgamePings&&aliveHiders<=2)?Math.max(15,Math.round(R.reveal*0.5)):R.reveal;
+  if(R.pings&&interval>0&&E.pc>=interval){
+    triggerPing('Ping!');
+  }
+  if(!R.noLimit&&E.el>=R.dur*60&&E.phase==='active'){E.phase='ended';clearInterval(E.loop);log('Time is up! Hiders win.')}checkEnd();ui();
+}
+
+function zoneR(){const S=R.stages,mn=Math.min(R.min,R.zone);if(S<2||E.phase==='lobby')return R.zone;const total=R.dur*60,hold=Math.min(R.lastZoneTime,total*.4),shrinkTime=Math.max(S-1,total-hold),L=shrinkTime/(S-1),k=Math.min(S-1,Math.floor(E.el/L)),r=i=>R.zone-(R.zone-mn)*i/(S-1);let v=r(k);if(k<S-1){const t=E.el-(k+1)*L+R.transition;if(t>0)v=r(k)+(r(k+1)-r(k))*Math.min(1,t/Math.max(1,R.transition))}return v}
+const vo=(p,y)=>{
+  const info=E.rev.get(p.id);
+  if(!info||!R.vague||p.id===me().id||p.role===me().role)return 0;
+  return y?info.vy:info.vx;
+};
+const MODES=[['HIDE & SEEK','The classic hide and seek game.','#36a9ff'],['ZOMBIE APOCALYPSE','Seekers are Zombies. Tagged players become Zombies.','#7dff3a']];
+const SOON=[['CAPTURE THE FLAG','Two teams, two flags.'],['ASSASSIN MODE','Free for all, secret targets.'],['FREEZE TAG','Freeze and thaw.'],['BOMB TAG','Pass the ticking bomb.'],['SARDINES','One hides, everyone seeks.']];
+const SETTINGS_TITLES={g:'GAMEPLAY',m:'ZONE & MAP',a:'GAMEPLAY & ALERTS',e:'ECONOMY & SHOP'};
+const HELP={wait:'Seconds hiders get to hide before seekers can move.',secretRoles:'Other players show as PLAYER until pinged.',tag:'Distance/Auto: tag by getting close. Pin: use the tag button.',dist:'How close a seeker must be to tag.',zone:'Starting zone radius.',dur:'Match length.',noLimit:'The match never times out.',stages:'How many zone sizes the match goes through.',min:'Smallest zone radius.',lastZoneTime:'Time held in the final zone.',transition:'How long each shrink takes.',pings:'Periodically reveal players on the map.',reveal:'Time between pings.',dynamicEndgamePings:'Faster pings when 2 or fewer hiders remain.',immediateFirstPing:'Ping as soon as the match is live.',pingNames:'Show names on pinged enemies.',vague:'Pinged positions are randomly offset.',pm:'Who gets revealed by a ping.',removePingsAfter:'Hide pings after this many seconds (NEVER = keep).',outLimit:'Seconds allowed outside the zone before elimination.',outOfZonePing:'Reveal players who stay outside the zone.'};
+let tab='g',cur='';
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const fmtT=v=>v>=60?(v%60?Math.floor(v/60)+'m '+v%60+'s':v/60+'min'):v+'s';
+const fmt=(k,v,u)=>k==='removePingsAfter'&&!v?'NEVER':u==='s'?fmtT(v):v+u;
+function lab(label,key,right){const r=mk('div','s-row'),s=mk('span',0,label),q=mk('button','q','?'),h=mk('p','s-help',HELP[key]||'');h.hidden=true;q.onclick=()=>{h.hidden=!h.hidden};s.append(q);r.append(s);if(right)r.append(right);return[r,h]}
+const rangeSetting=(label,key,min,max,step,unit)=>{const w=mk('div'),o=mk('output',0,fmt(key,R[key],unit)),i=mk('input');i.type='range';i.min=min;i.max=max;i.step=step;i.value=R[key];i.oninput=()=>{R[key]=+i.value;o.textContent=fmt(key,R[key],unit);if(tab==='m')calc()};w.append(...lab(label,key,o),i);return w};
+const toggleSetting=(label,key)=>{const w=mk('div'),s=mk('label','sw'),i=mk('input');i.type='checkbox';i.checked=!!R[key];i.onchange=()=>{R[key]=i.checked};s.append(i,mk('i'));w.append(...lab(label,key,s));return w};
+const segmentSetting=(label,key,opts)=>{const w=mk('div'),r=mk('div','s-seg');opts.forEach(([v,t])=>{const x=mk('button',R[key]===v?'on':'',t);x.onclick=()=>{R[key]=v;setupUI()};r.append(x)});w.append(...lab(label,key),r);return w};
+const lp=()=>{try{return JSON.parse(localStorage.getItem('zonePresets'))||{}}catch(e){return{}}};
+const sp=o=>{try{localStorage.setItem('zonePresets',JSON.stringify(o));return true}catch(e){return false}};
+const acc=()=>getComputedStyle($('sd')).getPropertyValue('--ac').trim()||'#36a9ff';
+function prev(rs){
+  const c=$('zp');if(!c)return;
+  const cw=c.clientWidth||300,ch=c.clientHeight||170;
+  const w=c.width=Math.max(1,cw*2),h=c.height=Math.max(1,ch*2);
+  const x=c.getContext('2d'),ac=acc();
+  const lsc=Math.min(cw,ch)*.38/Math.max(10,rs[0]||600);
+  const dx=R.zdx||0,dy=R.zdy||0;
+  const base=getBaseGPS();
+  const zoneCenter=base?off(base,dx,dy):null;
+  const tlayer=$('zptiles');
+  const hasReal=base?renderTilesAt(tlayer,zoneCenter,1/Math.max(0.001,lsc),cw,ch,cw/2,ch/2,()=>{$('sd').open&&tab==='m'&&prev(rs)}):(tlayer&&(tlayer.textContent='',tlayer.dataset.hasReal='0'),false);
+  x.setTransform(1,0,0,1,0,0);
+  if(hasReal){x.clearRect(0,0,w,h)}else{x.fillStyle='#0b1220';x.fillRect(0,0,w,h)}
+  x.setTransform(2,0,0,2,0,0);
+  rs.forEach((r,i)=>{
+    x.beginPath();x.arc(cw/2,ch/2,r*lsc,0,7);
+    if(!i){x.fillStyle=hexToRgba(ac,0.15);x.fill()}
+    x.strokeStyle=hexToRgba(ac,i?0.6:1);x.lineWidth=i?1.5:3;x.stroke()
+  });
+  const ux=cw/2-dx*lsc,uy=ch/2+dy*lsc;
+  x.fillStyle='#f0bd55';x.beginPath();x.arc(ux,uy,6,0,7);x.fill();
+  x.strokeStyle='#fff';x.lineWidth=2;x.stroke();
+}
+let zd={dx:0,dy:0},zp=null;
+function getBaseGPS(){
+  if(GPS.pos&&Number.isFinite(GPS.pos.lat)&&Number.isFinite(GPS.pos.lng))return {lat:GPS.pos.lat,lng:GPS.pos.lng};
+  if(C0&&(Math.abs(C0.lat)>0.01||Math.abs(C0.lng)>0.01))return {lat:C0.lat,lng:C0.lng};
+  return null;
+}
+function zdraw(){
+  const c=$('zcv');if(!c)return;
+  const dp=devicePixelRatio||1;
+  const cw=c.clientWidth||c.parentElement?.clientWidth||360;
+  const ch=c.clientHeight||Math.max(260,(innerHeight||640)-210);
+  const w=c.width=Math.max(1,Math.round(cw*dp));
+  const h=c.height=Math.max(1,Math.round(ch*dp));
+  const x=c.getContext('2d');if(!x)return;
+  const ac=acc();
+  const zRad=Math.max(10,R.zone||600);
+  const sc=Math.min(w,h)*.4/zRad;
+  const dx=zd.dx||0,dy=zd.dy||0;
+  const base=getBaseGPS();
+  const zoneCenter=base?off(base,dx,dy):null;
+  const layer=$('ztileLayer');
+  const hasReal=base?renderTilesAt(layer,zoneCenter,1/Math.max(0.001,sc/dp),cw,ch,cw/2,ch/2,()=>{$('zed').open&&zdraw()}):(layer&&(layer.textContent='',layer.dataset.hasReal='0'),false);
+  x.setTransform(1,0,0,1,0,0);
+  if(hasReal){x.clearRect(0,0,w,h)}else{x.fillStyle='#0b1220';x.fillRect(0,0,w,h)}
+  x.setTransform(dp,0,0,dp,0,0);
+  const lcx=cw/2,lcy=ch/2,lsc=sc/dp;
+  x.beginPath();x.arc(lcx,lcy,zRad*lsc,0,7);
+  x.fillStyle=hexToRgba(ac,0.16);x.fill();
+  x.strokeStyle=ac;x.lineWidth=3;x.stroke();
+  const s=10;
+  x.beginPath();x.moveTo(lcx-s,lcy-s);x.lineTo(lcx+s,lcy+s);x.moveTo(lcx+s,lcy-s);x.lineTo(lcx-s,lcy+s);x.stroke();
+  const ux=lcx-dx*lsc,uy=lcy+dy*lsc;
+  x.fillStyle='rgba(240,189,85,0.25)';x.beginPath();x.arc(ux,uy,18,0,7);x.fill();
+  x.fillStyle='#f0bd55';x.beginPath();x.arc(ux,uy,8,0,7);x.fill();
+  x.strokeStyle='#fff';x.lineWidth=2.5;x.stroke();
+  x.fillStyle='#fff';x.font='bold 12px system-ui';x.textAlign='center';
+  x.fillText(base?'You (GPS)':'You (No GPS yet)',ux,uy-14);
+  zdraw.sc=lsc;
+}
+async function openZ(){
+  zd={dx:R.zdx||0,dy:R.zdy||0};
+  $('zed').style.setProperty('--ac',acc());
+  $('zed').showModal();
+  requestAnimationFrame(()=>{zdraw();setTimeout(zdraw,80)});
+  const p=await GPS.current();
+  if(p){GPS.on=true;GPS.pos=p;gpBtn();if($('zed').open)zdraw();if($('sd').open&&tab==='m')calc()}
+}
+const zv=$('zcv');
+zv.onpointerdown=e=>{zp={x:e.clientX,y:e.clientY};zv.setPointerCapture(e.pointerId)};
+zv.onpointermove=e=>{if(!zp)return;const m=2000,k=zdraw.sc;zd.dx=Math.max(-m,Math.min(m,zd.dx-(e.clientX-zp.x)/k));zd.dy=Math.max(-m,Math.min(m,zd.dy+(e.clientY-zp.y)/k));zp={x:e.clientX,y:e.clientY};zdraw()};
+zv.onpointerup=zv.onpointercancel=()=>{zp=null};
+$('zx').onclick=()=>$('zed').close();
+$('zok').onclick=()=>{R.zdx=zd.dx;R.zdy=zd.dy;$('zed').close();setupUI();toast('Start zone set.')};
+addEventListener('resize',()=>{if($('zed').open)zdraw()});
+function calc(){const el=$('calc');if(!el)return;const S=R.stages,mn=Math.min(R.min,R.zone),tot=R.dur*60,hold=Math.min(R.lastZoneTime,tot*.4),L=Math.max(S-1,tot-hold)/Math.max(1,S-1),rs=Array.from({length:S},(_,i)=>S<2?R.zone:R.zone-(R.zone-mn)*i/(S-1));el.textContent='';rs.forEach((r,i)=>{if(i)el.append(mk('span',0,'→'));const c=mk('div','chip'+(i===S-1&&S>1?' last':''),i?'AFTER '+fmtT(Math.round(i*L)):'START');c.append(mk('b',0,Math.round(r)+'m'));el.append(c)});prev(rs)}
+
+const MAP_STYLES=[
+  ['standard','Standard','Quiet streets. Nothing in the way.','std'],
+  ['night','Night','The dark map, even by day.','ngt'],
+  ['satellite','Satellite','Real photos from above.','sat']
+];
+function buildMapPicker(){
+  const box=mk('div');
+  box.append(mk('div','s-title','PICK YOUR MAP'));
+  box.append(mk('p','map-pick-sub','Only you see it. Everyone picks their own.'));
+  const grid=mk('div','map-pick-grid');
+  const curStyle=R.mapStyle||'standard';
+  MAP_STYLES.forEach(([id,title,desc,cls])=>{
+    const card=mk('button','map-tile-card'+(curStyle===id?' on':''));
+    card.type='button';
+    const thumb=mk('div','map-tile-thumb '+cls);
+    thumb.append(mk('div','map-tile-streets'),mk('div','map-tile-ring'));
+    if(curStyle===id){
+      const chk=mk('span','map-tile-badge','✓');
+      thumb.append(chk);
+    }
+    const body=mk('div','map-tile-body');
+    body.append(mk('b',0,title),mk('small',0,desc));
+    card.append(thumb,body);
+    card.onclick=()=>{
+      R.mapStyle=id;
+      setupUI();
+      if(!$('game').classList.contains('hide'))draw();
+    };
+    grid.append(card);
+  });
+  box.append(grid);
+  return box;
+}
+
+function setupUI(){
+ const mi=Math.max(0,MODES.findIndex(m=>m[0]===R.mode)),m=MODES[mi];$('sd').style.setProperty('--ac',m[2]);$('mn').textContent=R.mode;$('md').textContent=m[1];
+ document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===tab));$('settingsTitle').textContent=SETTINGS_TITLES[tab];
+ const ps=$('ps');ps.textContent='';ps.append(new Option('Custom',''),...Object.keys(lp()).map(n=>new Option(n,n)));ps.value=cur;
+ const b=$('sb2');b.textContent='';
+ if(tab==='g'){b.append(rangeSetting('SEEKER WAIT TIME','wait',0,120,5,'s'),toggleSetting('SECRET ROLES','secretRoles'),segmentSetting('TAG TYPE','tag',[['distance','DISTANCE'],['pin','PIN'],['auto','AUTO']]),rangeSetting('TAG DISTANCE','dist',5,50,1,'m'))}
+ if(tab==='m'){const z=mk('div'),tz=mk('div'),cz=mk('canvas'),eb=mk('button','ic');z.style.cssText='position:relative;margin:6px 0;height:170px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0a1117';tz.id='zptiles';tz.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0';cz.id='zp';cz.style.cssText='position:relative;z-index:1;width:100%;height:100%;display:block;background:transparent';eb.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>';eb.style.cssText='position:absolute;top:8px;right:8px;z-index:2;background:#08141cd9';eb.setAttribute('aria-label','Set start zone');eb.onclick=openZ;z.append(tz,cz,eb);const c=mk('div','chips');c.id='calc';
+  b.append(segmentSetting('ZONE SHAPE','zoneShape',[['circle','CIRCLE']]),buildMapPicker(),rangeSetting('INITIAL ZONE','zone',100,1000,50,'m'),z,rangeSetting('DURATION','dur',5,60,1,'min'),toggleSetting('NO TIME LIMIT','noLimit'),rangeSetting('ZONE STAGES','stages',1,6,1,''),rangeSetting('MINIMUM ZONE','min',50,Math.max(50,R.zone),10,'m'),rangeSetting('TIME IN LAST ZONE','lastZoneTime',30,900,30,'s'),rangeSetting('TRANSITION DURATION','transition',5,60,5,'s'),mk('div','s-title','CALCULATED'),c);calc()}
+ if(tab==='a'){b.append(toggleSetting('PINGS','pings'),rangeSetting('REVEAL INTERVAL','reveal',20,300,10,'s'),toggleSetting('DYNAMIC ENDGAME PINGS','dynamicEndgamePings'),toggleSetting('IMMEDIATE FIRST PING','immediateFirstPing'),toggleSetting('PING WITH NAMES','pingNames'),toggleSetting('VAGUE PINGS','vague'),segmentSetting('PING TYPE','pm',[['all','PING ALL'],['onlyHiders','ONLY HIDERS']]),rangeSetting('REMOVE PINGS AFTER','removePingsAfter',0,120,5,'s'),rangeSetting('OUT OF ZONE TIME','outLimit',5,60,5,'s'),toggleSetting('OUT-OF-ZONE PING','outOfZonePing'))}
+ if(tab==='e'){b.append(mk('div','s-card','Shop and economy come with a multiplayer server. They are not available in this local build.'))}
+}
+$('psv').onclick=()=>{const p=lp(),n='Preset '+(Object.keys(p).length+1);p[n]={...R};if(sp(p)){cur=n;toast('Saved as '+n)}else toast('Storage unavailable here.');setupUI()};
+$('ps').onchange=e=>{const v=e.target.value,p=lp();cur=v;if(v&&p[v]){R={...DEFAULT_R,...p[v]};setupUI();lobby()}};
+$('mn').onclick=()=>{const l=$('ml');l.textContent='';MODES.forEach(m=>{const x=mk('button',R.mode===m[0]?'on':'',m[0]+' — '+m[1]);x.onclick=()=>{R.mode=m[0];$('mpk').close();setupUI();lobby()};l.append(x)});SOON.forEach(m=>{const x=mk('button',0,m[0]+' — SOON');x.disabled=true;l.append(x)});$('mpk').showModal()};
+$('closeSetup').onclick=()=>$('sd').close();$('saveSettings').onclick=()=>{$('sd').close();toast('Settings applied to this local match.')};$('resetSettings').onclick=()=>{R={...DEFAULT_R};tab='g';setupUI();toast('Settings reset to defaults.')};document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;setupUI()});
+const cyc=d=>{const i=Math.max(0,MODES.findIndex(m=>m[0]===R.mode));R.mode=MODES[(i+d+MODES.length)%MODES.length][0];setupUI();lobby()};
+$('mp').onclick=()=>cyc(-1);$('mx').onclick=()=>cyc(1);
+
+function formatTagValue(raw){
+  const cleaned=String(raw||'').trim().replace(/^@+/,'').replace(/[^a-zA-Z0-9_]/g,'').slice(0,15);
+  return cleaned?'@'+cleaned:'';
+}
+
+function syncGreeting(raw){
+  const clean=String(raw||'').trim().slice(0,14);
+  const shown=clean||'Player';
+  const out=$('zhNameOut');if(out)out.textContent=shown+'.';
+  const av=$('zhAvatar');if(av)av.textContent=shown.charAt(0).toUpperCase()||'P';
+  const tagEl=$('zhTagHint');
+  const tagVal=formatTagValue(PROFILE?.handle);
+  if(tagEl)tagEl.textContent=tagVal||'@TAG';
+  try{
+    if(clean)localStorage.setItem('zonePlayerName',clean);
+    else localStorage.removeItem('zonePlayerName');
+  }catch(e){}
+}
+
+function initHome(){
+  let saved='';
+  try{saved=(localStorage.getItem('zonePlayerName')||'').trim()}catch(e){}
+  const initialName=(PROFILE?.name||saved||'').trim().slice(0,14);
+  me().name=initialName||'Player_1';
+  if($('hn')){
+    $('hn').value=initialName;
+    $('hn').oninput=e=>{
+      const v=e.target.value.slice(0,14);
+      PROFILE.name=v;
+      me().name=v||'Player_1';
+      saveProfile(PROFILE);
+      syncGreeting(v);
+      if(!$('lobby').classList.contains('hide'))lobby();
+    };
+  }
+  syncGreeting(initialName);
+  if($('zhFocusName'))$('zhFocusName').onclick=()=>openProfileModal();
+  $('hz').value=ZONE;
+  $('hs').onclick=()=>{$('hz').value=rz()};
+  const go=(forceNewCode)=>{
+    const typed=($('hn')?.value||'').trim().slice(0,14);
+    const finalName=(typed||PROFILE.name||'Player_1').slice(0,14);
+    PROFILE.name=finalName;
+    saveProfile(PROFILE);
+    me().name=finalName;
+    syncGreeting(finalName);
+    if(forceNewCode)$('hz').value=rz();
+    ZONE=($('hz')?.value.trim()||rz()).toUpperCase();
+    NetSync.join(ZONE);
+    NetSync.sendMove(me());
+    show('lobby');lobby();
+  };
+  $('hc').onclick=()=>go(true);
+  $('hj').onclick=()=>{
+    const code=($('hz')?.value||'').trim();
+    if(!code){toast('Enter a room code or tap Shuffle.');$('hz')?.focus();return}
+    go(false);
+  };
+  $('bkh').onclick=()=>show('home');
+  if($('zhHow'))$('zhHow').onclick=()=>$('hd').showModal();
+  if($('zhQuickDemo'))$('zhQuickDemo').onclick=()=>{tab='g';$('sd').showModal();setupUI()};
+  if($('zhSeasonBanner'))$('zhSeasonBanner').onclick=()=>{tab='m';$('sd').showModal();setupUI()};
+  if($('zhNavPlay'))$('zhNavPlay').onclick=()=>toast('You are on the Blue Radar home screen.');
+  if($('zhNavZone'))$('zhNavZone').onclick=()=>openZ();
+  if($('zhNavSetup'))$('zhNavSetup').onclick=()=>{tab='g';$('sd').showModal();setupUI()};
+  if($('zhNavMe'))$('zhNavMe').onclick=()=>openProfileModal();
+}
+function show(s){['home','lobby','game'].forEach(k=>{const el=$(k);if(!el)return;const isHide=k!==s;el.classList.toggle('hide',isHide);el.style.display=isHide?'none':(k==='lobby'?'flex':(k==='home'?'flex':'block'));});if(s==='home')window.scrollTo(0,0)}
+function lobby(){
+  $('zc').textContent=ZONE;$('gm').textContent='ROOM '+ZONE+' • '+R.mode;
+  $('ns').textContent=seekers().length;$('nh').textContent=hiders().length;
+  const fill=(el,list,cls)=>{el.textContent='';if(!list.length){const e=document.createElement('div');e.className='empty';e.textContent='NO PLAYERS';el.appendChild(e)}
+    list.forEach(p=>{const d=document.createElement('div');d.className='pc '+cls;const n=document.createElement('span');n.textContent=p.name;const l=document.createElement('span');l.textContent=p.level;d.append(n,l);el.appendChild(d)})};
+  fill($('cs'),seekers(),'s');fill($('ch'),hiders(),'h');
+  const r=me().role;
+  $('js').textContent=r==='seeker'?'JOINED':'JOIN SEEKERS';$('jh').textContent=r==='hider'?'JOINED':'JOIN HIDERS';
+  $('sp').checked=r==='spectator';$('tip').classList.toggle('hide',!tip);
+  const sb=$('sb');sb.disabled=!canStart();sb.textContent=canStart()?'START MATCH':'WAITING FOR PLAYERS - need 1+ seeker and 1+ hider';
+}
+function setRole(r){me().role=r;delete me().zombieTurned;NetSync.sendMove(me());lobby()}
+$('js').onclick=()=>setRole('seeker');$('jh').onclick=()=>setRole('hider');
+$('sp').onchange=e=>setRole(e.target.checked?'spectator':'hider');
+
+$('rt').onclick=()=>{const a=P.filter(p=>p.role!=='spectator');if(a.length<2){toast('Random teams need at least two players in the room.');return}a.sort(()=>Math.random()-.5);a.forEach((p,i)=>{p.role=i===0?'seeker':'hider';delete p.zombieTurned});NetSync.sendMove(me());lobby()};
+$('tx').onclick=()=>{tip=false;lobby()};
+$('cp').onclick=async()=>{try{if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error('Clipboard unavailable');await navigator.clipboard.writeText(ZONE);toast('Zone ID copied!')}catch(e){toast('Could not copy. Zone ID: '+ZONE)}};
+$('hw').onclick=()=>$('hd').showModal();$('tn').onclick=()=>{$('sd').showModal();setupUI()};
+
+const gpBtn=()=>{
+  const el=$('gp');
+  if(!el)return;
+  if(GPS.test&&GPS.pos){el.textContent='TEST GPS';return;}
+  if(GPS.on&&GPS.pos){el.textContent='GPS on ±'+Math.round(GPS.pos.acc||10)+'m';return;}
+  el.textContent='GPS: off';
+};
+
+$('gp').onclick=async()=>{
+  if(GPS.on){
+    GPS.on=false;GPS.test=false;GPS.pos=null;GPS.stop();
+    gpBtn();
+    toast('GPS tracking stopped on this device.');
+    return;
+  }
+  $('gp').textContent='GPS...';
+  const p=await GPS.current();
+  if(!p){
+    GPS.on=false;gpBtn();
+    toast('GPS unavailable: service off or permission denied.');
+    return;
+  }
+  GPS.on=true;GPS.test=false;GPS.pos=p;
+  if(!R.zdx&&!R.zdy)C0={lat:p.lat,lng:p.lng};
+  me().coords={lat:p.lat,lng:p.lng};
+  NetSync.sendMove(me());
+  gpBtn();
+  toast('GPS ready (±'+Math.round(p.acc)+'m). Your live location is active.');
+  GPS.start(n=>{
+    const self=me();
+    if(!self)return;
+    self.coords={lat:n.lat,lng:n.lng};
+    NetSync.sendMove(self);
+    if(E.phase==='wait'||E.phase==='active')move(self,self.coords);
+    else draw();
+  },2);
+};
+
+$('lclose').onclick=()=>$('loc').close();
+$('lt2').onclick=()=>{
+  GPS.test=true;GPS.on=true;GPS.pos={lat:C0.lat,lng:C0.lng,acc:0};
+  me().coords={lat:C0.lat,lng:C0.lng};
+  NetSync.sendMove(me());
+  gpBtn();$('loc').close();
+  toast('Test mode enabled: use the move pad.');
+};
+$('lx').onclick=()=>{$('lh').hidden=!$('lh').hidden;toast('Open phone Location settings or browser site permissions.')};
+
+$('sb').onclick=async()=>{await startMatch()};
+$('bk').onclick=()=>{GPS.stop();clearInterval(E.loop);E.loop=null;sel=null;E.rev.clear();P.forEach(p=>{if(p.zombieTurned){p.role='hider';delete p.zombieTurned}});E.phase='lobby';show('lobby');lobby()};
+
+function renderTilesAt(layer, centerLatLng, mppTarget, widthPx, heightPx, cxPx, cyPx, onLoaded){
+  if(!layer)return false;
+  if(!Number.isFinite(mppTarget)||mppTarget<=0||!centerLatLng||!Number.isFinite(centerLatLng.lat)||!Number.isFinite(centerLatLng.lng)){
+    layer.textContent='';
+    return false;
+  }
+  const cosLat=Math.max(0.1,Math.cos(rad(centerLatLng.lat)));
+  const rawZ=Math.log2((156543.03392*cosLat)/Math.max(0.05,mppTarget));
+  const z=Math.max(2,Math.min(19,Math.round(rawZ)));
+  const mppZ=(156543.03392*cosLat)/Math.pow(2,z);
+  const tileScale=mppZ/mppTarget;
+  const tilePx=256*tileScale;
+  const centerW=latLngToWorldPx(centerLatLng.lat,centerLatLng.lng,z);
+  const minTX=Math.floor((centerW.x - (cxPx/tileScale))/256);
+  const maxTX=Math.floor((centerW.x + ((widthPx-cxPx)/tileScale))/256);
+  const minTY=Math.floor((centerW.y - (cyPx/tileScale))/256);
+  const maxTY=Math.floor((centerW.y + ((heightPx-cyPx)/tileScale))/256);
+  const maxIdx=Math.pow(2,z);
+  const frag=document.createDocumentFragment();
+  let okCount=0;
+  for(let ty=minTY;ty<=maxTY;ty++){
+    if(ty<0||ty>=maxIdx)continue;
+    for(let tx=minTX;tx<=maxTX;tx++){
+      const wx=((tx%maxIdx)+maxIdx)%maxIdx;
+      const url=tileUrl(z,wx,ty);
+      const img=getTileImg(url);
+      if(onLoaded){
+        const prevLoad=img.onload;
+        img.onload=()=>{if(prevLoad)prevLoad();onLoaded()};
+      }
+      if(img.dataset.err==='1')continue;
+      const clone=img.cloneNode(false);
+      clone.style.position='absolute';
+      clone.style.maxWidth='none';
+      clone.style.userSelect='none';
+      clone.style.webkitUserDrag='none';
+      const left=cxPx+(tx*256-centerW.x)*tileScale;
+      const top=cyPx+(ty*256-centerW.y)*tileScale;
+      clone.style.left=left.toFixed(1)+'px';
+      clone.style.top=top.toFixed(1)+'px';
+      clone.style.width=tilePx.toFixed(1)+'px';
+      clone.style.height=tilePx.toFixed(1)+'px';
+      clone.style.opacity=img.complete&&img.naturalWidth>0?'1':'0.45';
+      frag.appendChild(clone);
+      if(img.complete&&img.naturalWidth>0)okCount++;
+    }
+  }
+  layer.textContent='';
+  layer.appendChild(frag);
+  const hasReal=okCount>0;
+  layer.dataset.hasReal=hasReal?'1':'0';
+  return hasReal;
+}
+
+const TILE_CACHE=new Map();
+function getTileImg(url){
+  if(TILE_CACHE.has(url))return TILE_CACHE.get(url);
+  const img=new Image();
+  img.crossOrigin='anonymous';
+  img.decoding='async';
+  img.loading='eager';
+  img.onload=()=>{if(!$('game').classList.contains('hide'))renderTiles()};
+  img.onerror=()=>{img.dataset.err='1';if(!getTileImg.w){getTileImg.w=1;toast('Map tiles could not load (blocked or offline). Radar still works.')}};
+  img.src=url;
+  TILE_CACHE.set(url,img);
+  return img;
+}
+function tileUrl(z,x,y){
+  const st=R.mapStyle||'standard';
+  if(st==='satellite'){
+    return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+  }
+  const sub=['a','b','c'][(Math.abs(x+y))%3];
+  return `https://${sub}.basemaps.cartocdn.com/${st==='night'?'dark_all':'light_all'}/${z}/${x}/${y}.png`;
+}
+function latLngToWorldPx(lat,lng,z){
+  const n=Math.pow(2,z)*256;
+  const x=(lng+180)/360*n;
+  const s=Math.sin(rad(lat));
+  const cl=Math.max(-0.85051128,Math.min(0.85051128,s));
+  const y=(0.5-Math.log((1+cl)/(1-cl))/(4*Math.PI))*n;
+  return {x,y};
+}
+function renderTiles(){
+  const layer=$('tileLayer');
+  if(!layer)return;
+  const w=cv.clientWidth||400,h=cv.clientHeight||500;
+  const cx=w/2,cy=h/2;
+  const vr=Math.min(cx,cy)*.78;
+  const sc=vr/Math.max(10,R.zone||600);
+  renderTilesAt(layer,C0,1/Math.max(0.001,sc),w,h,cx,cy);
+}
+
+const cv=$('cv');let hits=[];
+function visible(p){
+  const m=me();if(p.isOut||p.role==='spectator'||!p.coords)return false;
+  if(p.id===m.id||m.role==='spectator'||p.role===m.role)return true;
+  const info=E.rev.get(p.id);
+  if(!info)return false;
+  return (Date.now()-info.at) < pingWindowMs();
+}
+function roleLabel(p){
+  const m=me();
+  if(R.secretRoles&&p.id!==m.id&&m.role!=='spectator'&&p.role!==m.role&&!E.rev.has(p.id))return 'PLAYER';
+  return p.role.toUpperCase();
+}
+const mmss=t=>{t=Math.max(0,Math.round(t));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+function shrinkIn(){const S=R.stages;if(S<2)return null;const tot=R.dur*60,hold=Math.min(R.lastZoneTime,tot*.4),L=Math.max(S-1,tot-hold)/(S-1),k=Math.floor(E.el/L);return k>=S-1?null:(k+1)*L-E.el}
+function ui(){
+  if($('game').classList.contains('hide'))return;
+  const m=me(),alive=hiders().filter(p=>!p.isOut).length,wait=E.phase==='wait',end=E.phase==='ended',tot=E.tot||alive||1;
+  $('hdLab').textContent=wait?'Head start':end?'Match ended':R.noLimit?'Match live':'Time left';
+  $('hdT').textContent=wait?mmss(E.timer):end?'--:--':R.noLimit?mmss(E.el):mmss(R.dur*60-E.el);
+  const iv=R.pings?R.reveal:0;$('hdP').textContent=iv?mmss(iv-E.pc):'Off';$('hdB').style.width=(iv?Math.min(100,E.pc/iv*100):0)+'%';
+  const sh=shrinkIn();$('hdS').textContent=Math.round(zoneR()*2)+' m across'+(sh==null?'':' · shrinks in '+mmss(sh));
+  $('rlB').style.width=(alive/tot*100)+'%';$('rlN').textContent=alive+' of '+tot;
+  $('rl').textContent=roleLabel(m);$('rl').style.color=m.role==='seeker'?css('--red'):css('--grn');
+  const near=m.coords?Math.min(1e9,...seekers().filter(p=>!p.isOut&&p.coords).map(p=>dist(m.coords,p.coords))):1e9;
+  let t1,t2;
+  if(end){t1=hiders().some(p=>!p.isOut)?'Hiders survived':'All hiders found';t2='Match over'}
+  else if(m.role==='seeker'){t1=wait?'Hiders are hiding':'Hunt them down';t2=wait?'You move in '+mmss(E.timer):alive+' hider'+(alive===1?'':'s')+' left'}
+  else if(m.role==='hider'){if(wait){t1='Hide!';t2='Seekers move in '+mmss(E.timer)}else if(near<60){t1='Danger';t2='Seeker within '+Math.round(near)+' m'}else{t1='Calm';t2='No seeker nearby.'}}
+  else{t1='Spectating';t2=alive+' hiders left'}
+  $('t1').textContent=t1;$('t2').textContent=t2;
+  const c=(E.chat||[]).filter(x=>!x.sys).pop();$('rdW').textContent=c?c.who:'Radio';$('rdM').textContent=c?c.t:(E.logs[0]||'');
+  const dp_=$('dpad');if(dp_)dp_.classList.toggle('hide',!GPS.test);
+  const oz=$('oz');oz.classList.toggle('hide',m.outLeft==null);if(m.outLeft!=null)oz.textContent='OUT OF ZONE! Return within '+m.outLeft+'s or be eliminated!';
+  const f=$('feed');f.textContent='';E.logs.slice(0,2).forEach(l=>{const d=document.createElement('div');d.textContent=l;f.appendChild(d)});
+  $('tg').classList.toggle('hide',m.role!=='seeker');$('tg').disabled=E.phase!=='active';
+  $('end').classList.toggle('hide',E.phase!=='ended');
+  if(E.phase==='ended')$('et').textContent=hiders().some(p=>!p.isOut)?'HIDERS SURVIVED':(R.mode==='ZOMBIE APOCALYPSE'?'ZOMBIES WIN':'ALL HIDERS FOUND');
+  draw();
+}
+function draw(){
+  pruneExpiredPings();
+  const w=cv.clientWidth,h=cv.clientHeight,dp=devicePixelRatio||1;
+  const pw=Math.max(1,Math.round(w*dp)),ph=Math.max(1,Math.round(h*dp));
+  if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}
+  const x=cv.getContext('2d');if(!x)return;x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,w,h);
+  const cx=w/2,cy=h/2,vr=Math.min(cx,cy)*.78,sc=vr/Math.max(10,R.zone||600),red=css('--red'),grn=css('--grn'),twoPi=Math.PI*2;
+  renderTiles();const hasReal=$('tileLayer')&&$('tileLayer').dataset.hasReal==='1';if(!hasReal){x.setTransform(1,0,0,1,0,0);x.fillStyle='#0b1220';x.fillRect(0,0,pw,ph);x.setTransform(dp,0,0,dp,0,0);}
+  x.fillStyle=hexToRgba(red,0.08);x.beginPath();x.arc(cx,cy,zoneR()*sc,0,twoPi);x.fill();
+  x.strokeStyle=red;x.lineWidth=2;x.stroke();
+  x.fillStyle=red;x.beginPath();x.arc(cx,cy,4,0,twoPi);x.fill();
+  hits=[];
+  P.forEach(p=>{
+    if(!visible(p))return;
+    const isPinged=E.rev.has(p.id);
+    const px=cx+(p.coords.lng-C0.lng)*111320*Math.cos(rad(C0.lat))*sc+vo(p)*sc;
+    const py=cy-(p.coords.lat-C0.lat)*110540*sc+vo(p,1)*sc;
+    const col=p.role==='seeker'?red:grn;
+    if(isPinged){
+      x.strokeStyle=hexToRgba(col,0.45);x.lineWidth=2;
+      x.beginPath();x.arc(px,py,18,0,twoPi);x.stroke();
+    }
+    x.fillStyle=col;x.beginPath();x.arc(px,py,11,0,twoPi);x.fill();
+    x.strokeStyle=p.id===sel?'#ffd400':'#fff';x.lineWidth=p.id===sel?4:2;x.stroke();
+    const showName=p.id===me().id||p.role===me().role||me().role==='spectator'||!isPinged||R.pingNames;
+    if(showName){
+      x.fillStyle=css('--ink');x.font='bold 11px system-ui';x.textAlign='center';x.fillText(p.name,px,py-17);
+    }
+    if(p.role==='hider')hits.push({id:p.id,x:px,y:py});
+  });
+}
+cv.onclick=e=>{const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+  const t=hits.find(h=>Math.hypot(h.x-x,h.y-y)<22);sel=t?t.id:null;draw()};
+$('rdr').onclick=()=>$('nr').click();
+$('tg').onclick=()=>{
+  const m=me();
+  if(!m||!m.coords)return;
+  let t=sel&&P.find(p=>p.id===sel&&!p.isOut)?sel:null;
+  if(!t){const n=hiders().filter(p=>!p.isOut&&p.coords).sort((a,c)=>dist(m.coords,a.coords)-dist(m.coords,c.coords))[0];t=n&&n.id}
+  if(!t||!manualTag(m.id,t))toast('Target is too far! Get closer.');
+};
+
+function renderRadio(){$('rch').textContent=(me().role==='seeker'?'Seekers':'Hiders')+' channel';const l=$('rmsg');l.textContent='';(E.chat||[]).forEach(c=>{const d=mk('div','m'+(c.sys?' sys':''));if(!c.sys)d.append(mk('small',0,c.who));d.append(c.t);l.append(d)});l.scrollTop=l.scrollHeight}
+const say=t=>{t=t.trim();if(!t||!E.chat)return;E.chat.push({who:me().name,t});NetSync.sendRadio(t);if(!$('radio').classList.contains('hide'))renderRadio();ui()};
+$('rsd').onclick=()=>{say($('rin').value);$('rin').value=''};
+['Spotted one!','Where are you?','Cover the exit','Moving now'].forEach(t=>{const b=mk('button',0,t);b.onclick=()=>say(t);$('rq').append(b)});
+$('nm').onclick=()=>{$('radio').classList.add('hide');$('nm').classList.add('on');$('nr').classList.remove('on')};
+$('nr').onclick=()=>{$('radio').classList.remove('hide');$('nr').classList.add('on');$('nm').classList.remove('on');renderRadio()};
+const dml=$('dml'),dB=(t,f)=>{const b=mk('button',0,t);b.onclick=f;dml.append(b)},dsg=mk('div','s-seg');
+
+dB('Tag the nearest hider',()=>{if(E.phase!=='active'){toast('The round is not live yet.');return}const m=me(),n=hiders().filter(p=>!p.isOut&&p.coords).sort((a,c)=>dist(m.coords,a.coords)-dist(m.coords,c.coords))[0];if(!n){toast('No hider to tag.');return}applyTag(seekers()[0]||m,n);ui();$('dm').close()});
+dB('Skip 1 minute',()=>{if(E.phase==='wait')E.timer=Math.max(1,E.timer-60);else if(E.phase==='active'){E.el+=60;E.pc+=60}ui()});
+const sr=mk('div','s-row');sr.append(mk('span',0,'SPEED'));dml.append(sr,dsg);
+[1,5,20].forEach(n=>{const b=mk('button',0,n+'×');b.onclick=()=>{E.spd=n;if(E.loop&&(E.phase==='wait'||E.phase==='active')){clearInterval(E.loop);E.loop=setInterval(tick,1000/n)}dspd()};dsg.append(b)});
+const dspd=()=>[...dsg.children].forEach((x,i)=>x.classList.toggle('on',[1,5,20][i]===(E.spd||1)));
+dB('End the round',()=>{if(E.phase==='active'||E.phase==='wait'){E.phase='ended';clearInterval(E.loop);log('Round ended.');ui()}$('dm').close()});
+dB('Leave game',()=>{$('dm').close();$('bk').click()});
+$('nmore').onclick=()=>{dspd();$('dm').showModal()};
+addEventListener('resize',draw);
+
+const OB_KEY='zonePlayerProfileV1';
+let obStep=1;
+
+function loadProfile(){
+  try{
+    const raw=localStorage.getItem(OB_KEY);
+    if(raw){
+      const p=JSON.parse(raw);
+      if(p&&typeof p==='object')return p;
+    }
+  }catch(e){}
+  const legacy=(()=>{try{return (localStorage.getItem('zonePlayerName')||'').trim()}catch(e){return ''}})();
+  return {
+    completed:false,
+    birthYear:'',
+    name:legacy||'',
+    handle:'',
+    email:'',
+    updates:false,
+    gpsEnabled:false
+  };
+}
+
+function saveProfile(prof){
+  try{localStorage.setItem(OB_KEY,JSON.stringify(prof))}catch(e){}
+  const cleanName=String(prof?.name||'').trim().slice(0,14);
+  try{
+    if(cleanName)localStorage.setItem('zonePlayerName',cleanName);
+    else localStorage.removeItem('zonePlayerName');
+  }catch(e){}
+}
+
+let PROFILE=loadProfile();
+
+function applyProfileToApp(prof){
+  PROFILE={...PROFILE,...prof};
+  saveProfile(PROFILE);
+  const cleanName=String(PROFILE.name||'').trim().slice(0,14);
+  const tagVal=formatTagValue(PROFILE.handle);
+  PROFILE.handle=tagVal;
+  me().name=cleanName||'Player_1';
+  if($('hn')&&$('hn').value!==cleanName)$('hn').value=cleanName;
+  syncGreeting(cleanName);
+  if(!$('lobby').classList.contains('hide'))lobby();
+  if(!$('game').classList.contains('hide'))ui();
+  NetSync.sendMove(me());
+}
+
+function openProfileModal(){
+  if(!$('profDlg'))return;
+  if($('profNameIn'))$('profNameIn').value=PROFILE.name||'';
+  if($('profTagIn'))$('profTagIn').value=formatTagValue(PROFILE.handle);
+  if($('profYearIn'))$('profYearIn').value=PROFILE.birthYear||'';
+  if($('profEmailIn'))$('profEmailIn').value=PROFILE.email||'';
+  if($('profMetaSummary')){
+    const yr=Number(PROFILE.birthYear);
+    const ageLine=(Number.isInteger(yr)&&yr>=1940&&yr<=2025)?` • Age ~${2026-yr}`:'';
+    const tagLine=formatTagValue(PROFILE.handle)?` • ${formatTagValue(PROFILE.handle)}`:'';
+    $('profMetaSummary').textContent=`Active callsign: ${PROFILE.name||'Player_1'}${tagLine}${ageLine}`;
+  }
+  $('profDlg').showModal();
+}
+
+function saveProfileModal(){
+  const nm=($('profNameIn')?.value||'').trim().slice(0,14);
+  const tg=formatTagValue($('profTagIn')?.value);
+  const yrRaw=($('profYearIn')?.value||'').trim();
+  const yr=yrRaw?Number(yrRaw):'';
+  if(yrRaw&&(!Number.isInteger(yr)||yr<1940||yr>2025)){
+    toast('Enter a valid birth year (1940–2025) or leave blank.');
+    return;
+  }
+  const em=($('profEmailIn')?.value||'').trim();
+  applyProfileToApp({
+    completed:true,
+    name:nm,
+    handle:tg,
+    birthYear:yr||PROFILE.birthYear||'',
+    email:em
+  });
+  $('profDlg')?.close();
+  toast('Profile saved.');
+}
+
+function renderObStep(){
+  const box=$('onboard');
+  if(!box)return;
+  document.querySelectorAll('#onboard .ob-pane').forEach(p=>{
+    p.classList.toggle('hide',Number(p.dataset.step)!==obStep);
+  });
+  document.querySelectorAll('#onboard #obProg span').forEach((s,idx)=>{
+    s.classList.toggle('done',idx<obStep);
+  });
+  $('obStepLbl').textContent=`STEP ${obStep} OF 5`;
+  $('obBack').style.visibility=obStep===1?'hidden':'visible';
+  $('obNext').textContent=obStep===5?'Enable GPS & Finish':'Continue';
+  updateObValidation();
+}
+
+function updateObValidation(){
+  const nextBtn=$('obNext');
+  if(!nextBtn)return;
+  if(obStep===1){
+    const raw=($('obYear')?.value||'').trim();
+    const yr=Number(raw);
+    const ok=!raw||(Number.isInteger(yr)&&yr>=1940&&yr<=2025);
+    const age=2026-yr;
+    $('obYearAge').textContent=!raw?'Optional — enter a birth year (1940–2025) or continue.':(ok?`Born in ${yr} • Turning ${age} in 2026`:'Enter a valid 4-digit birth year (1940–2025).');
+    nextBtn.disabled=!ok;
+  }else if(obStep===2){
+    const nm=($('obName')?.value||'').trim().slice(0,14);
+    const shown=(nm||'PLAYER').toUpperCase();
+    $('obMapName').textContent=shown;
+    nextBtn.disabled=false;
+  }else if(obStep===3){
+    const h=formatTagValue($('obHandle')?.value);
+    const rawCore=h.replace(/^@/,'');
+    const valid=!rawCore||rawCore.length>=2;
+    $('obHandleMsg').textContent=!rawCore?'Optional — add a @username tag (letters, numbers, _).':(valid?`${h} is set for your profile.`:'Use at least 2 characters for your tag.');
+    nextBtn.disabled=!valid;
+  }else if(obStep===4){
+    nextBtn.disabled=false;
+  }else if(obStep===5){
+    const nm=(($('obName')?.value||PROFILE.name||'PLAYER').trim()||'PLAYER').toUpperCase();
+    $('obLocPin').textContent=nm;
+    nextBtn.disabled=false;
+  }
+}
+
+function openOnboarding(startAt=1, force=false){
+  if(PROFILE.completed&&!force){
+    applyProfileToApp(PROFILE);
+    $('onboard')?.classList.add('hide');
+    return;
+  }
+  obStep=startAt;
+  if($('obYear'))$('obYear').value=PROFILE.birthYear||'';
+  if($('obName'))$('obName').value=PROFILE.name||'';
+  if($('obHandle'))$('obHandle').value=formatTagValue(PROFILE.handle);
+  if($('obEmail'))$('obEmail').value=PROFILE.email||'';
+  if($('obUpdates'))$('obUpdates').checked=!!PROFILE.updates;
+
+  const base=(($('obName')?.value||PROFILE.name||'player').toLowerCase().replace(/[^a-z0-9_]/g,'')||'player').slice(0,10);
+  const chipBox=$('obHandleChips');
+  if(chipBox){
+    chipBox.textContent='';
+    [base+'_01',base+'_gps',base+'_zone'].forEach(c=>{
+      const b=document.createElement('button');
+      b.type='button';
+      b.className='ob-chip';
+      b.textContent='@'+c;
+      b.onclick=()=>{$('obHandle').value='@'+c;updateObValidation()};
+      chipBox.appendChild(b);
+    });
+  }
+  $('onboard')?.classList.remove('hide');
+  renderObStep();
+}
+
+async function finishOnboarding(){
+  const yrRaw=($('obYear')?.value||'').trim();
+  const yr=yrRaw?Number(yrRaw):'';
+  const nm=($('obName')?.value||'').trim().slice(0,14);
+  const hd=formatTagValue($('obHandle')?.value);
+  const em=($('obEmail')?.value||'').trim();
+  const up=!!$('obUpdates')?.checked;
+  $('obLocStatus').textContent='Requesting location permission...';
+  const p=await GPS.current();
+  if(p){
+    GPS.on=true;GPS.pos=p;
+    if(!R.zdx&&!R.zdy)C0={lat:p.lat,lng:p.lng};
+    me().coords={lat:p.lat,lng:p.lng};
+    gpBtn();
+  }else{
+    toast('GPS off or denied; you can turn it on anytime with GPS button.');
+  }
+  applyProfileToApp({
+    completed:true,
+    birthYear:yr||'',
+    name:nm,
+    handle:hd,
+    email:em,
+    updates:up,
+    gpsEnabled:!!p
+  });
+  $('onboard')?.classList.add('hide');
+  toast(nm?`Profile saved for ${nm}.`:'Profile saved.');
+}
+
+function initOnboarding(){
+  if($('obBack'))$('obBack').onclick=()=>{if(obStep>1){obStep--;renderObStep()}};
+  if($('obYear'))$('obYear').oninput=updateObValidation;
+  if($('obName'))$('obName').oninput=updateObValidation;
+  if($('obHandle'))$('obHandle').oninput=updateObValidation;
+  if($('obSkip'))$('obSkip').onclick=()=>{
+    applyProfileToApp({
+      completed:true,
+      name:($('obName')?.value||'').trim().slice(0,14)||PROFILE.name||'',
+      handle:formatTagValue($('obHandle')?.value)||PROFILE.handle||''
+    });
+    $('onboard')?.classList.add('hide');
+    toast('Profile ready.');
+  };
+  if($('obNext'))$('obNext').onclick=async()=>{
+    if(obStep<5){obStep++;renderObStep()}
+    else{await finishOnboarding()}
+  };
+  if($('profClose'))$('profClose').onclick=()=>$('profDlg')?.close();
+  if($('profSaveBtn'))$('profSaveBtn').onclick=saveProfileModal;
+  if($('profWizardBtn'))$('profWizardBtn').onclick=()=>{$('profDlg')?.close();openOnboarding(1,true)};
+  if(!PROFILE.completed){
+    openOnboarding(1,false);
+  }else{
+    applyProfileToApp(PROFILE);
+  }
+}
+
+show('home');lobby();setupUI();initHome();initOnboarding();
+document.querySelectorAll('#dpad [data-m]').forEach(b=>b.onclick=()=>{const [a,c]=b.dataset.m.split(',').map(Number),m=me();if(!m||!m.coords)return;if(m.role==='seeker'&&E.phase==='wait'){toast('Seekers cannot move yet.');return}move(m,{lat:m.coords.lat+a*.0001,lng:m.coords.lng+c*.0001})});
+</script>
+</body>
+</html>
